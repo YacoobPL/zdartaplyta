@@ -1,0 +1,17 @@
+# dane (bazy, pobrane strony archiwum, kopie, logi) zostają poza repozytorium
+/data/
+
+# pliki generowane: statystyki, strony stacji, obrazki podglądu. Źródłem jest tylko site/index.html
+/site/data.json
+/site/og/
+/site/sitemap.xml
+/site/robots.txt
+/site/*/
+/site/.*.tmp
+
+# lokalne
+__pycache__/
+*.pyc
+.venv/
+/tmp_work/
+.claude/

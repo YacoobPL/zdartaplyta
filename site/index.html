@@ -1,0 +1,1305 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* motyw wybrany przełącznikiem: ustawiony przed narysowaniem strony, żeby nie mignęła w złych kolorach */
+try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<!--BASE-->
+<title>Zdarta Płyta: ile razy radio gra to samo</title>
+<!--META-->
+<meta name="description" content="Sprawdź, ile różnych piosenek gra Twoja stacja i jak często leci to samo. 17 ogólnopolskich stacji, każda zagrana piosenka z ostatnich 30 dni, dane odświeżane co 15 minut.">
+<meta property="og:site_name" content="Zdarta Płyta">
+<meta property="og:locale" content="pl_PL">
+<meta property="og:title" content="Zdarta Płyta: ile razy radio gra to samo">
+<meta property="og:description" content="Sprawdź, ile różnych piosenek gra Twoja stacja i jak często leci to samo. 17 ogólnopolskich stacji, każda zagrana piosenka z ostatnich 30 dni, dane odświeżane co 15 minut.">
+<meta property="og:image" content="og/index.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<!--/META-->
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#1c1d21">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Doto:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f7f7f5; --ink: #1c1d21; --ink-2: #4f545c; --ink-3: #646a73;
+  --rule: #d9dbde; --faint: #e9eaec; --bar: #3d4148; --onair: #d6211c;
+  --lcd-bg: #16120c; --lcd: #ffb23e;
+  --s1: #e3e4e6; --s2: #c4c7cc; --s3: #a3a7ae; --s4: #82878f; --s5: #636870; --s6: #464a51; --s7: #2a2d32;
+  --h1: #f6e0dc; --h2: #efc2ba; --h3: #e79f94; --h4: #dc796d; --h5: #cf5146; --h6: #b32a23; --h7: #84130f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141519; --ink: #eceef1; --ink-2: #b5bac2; --ink-3: #8c929c;
+    --rule: #30333a; --faint: #23262b; --bar: #c3c8cf; --onair: #ff5048;
+    --lcd-bg: #0c0a06; --lcd: #ffb23e;
+    --s1: #262a30; --s2: #383d45; --s3: #50565f; --s4: #6c727c; --s5: #8a909a; --s6: #aab0b9; --s7: #d3d7dc;
+    --h1: #33201f; --h2: #4d2726; --h3: #6c2e2c; --h4: #8f3733; --h5: #b8433c; --h6: #de574d; --h7: #ff7f72;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141519; --ink: #eceef1; --ink-2: #b5bac2; --ink-3: #8c929c;
+  --rule: #30333a; --faint: #23262b; --bar: #c3c8cf; --onair: #ff5048;
+  --lcd-bg: #0c0a06; --lcd: #ffb23e;
+  --s1: #262a30; --s2: #383d45; --s3: #50565f; --s4: #6c727c; --s5: #8a909a; --s6: #aab0b9; --s7: #d3d7dc;
+  --h1: #33201f; --h2: #4d2726; --h3: #6c2e2c; --h4: #8f3733; --h5: #b8433c; --h6: #de574d; --h7: #ff7f72;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; } /* pudełko płyty w stopce ma 100vw, a to wlicza pasek przewijania */
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 "Archivo", system-ui, sans-serif; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+h1, h2, h3 { font-stretch: 68%; font-weight: 800; letter-spacing: -0.01em; line-height: 1.02; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--onair); outline-offset: 2px; }
+button, select { font: inherit; color: inherit; }
+.muted { color: var(--ink-3); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- nagłówek serwisu: czym jest Zdarta Płyta ---------- */
+.mast { padding-top: 20px; }
+.mast-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding-bottom: 12px; border-bottom: 3px solid var(--ink); }
+.mast-meta { margin-left: auto; }
+.theme { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--rule); background: transparent; color: var(--ink-2); font-size: 14px; cursor: pointer; }
+.theme:hover { color: var(--ink); border-color: var(--ink-3); }
+.theme svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.logo { font-stretch: 68%; font-weight: 900; font-size: 30px; line-height: 1; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; white-space: nowrap; }
+/* Znak: płyta, której rowek zapętlił się w strzałkę „powtórz”. Rowek jest wycięty kolorem tła,
+   więc znak działa w obu motywach i w jednym kolorze. Czerwień tylko na naklejce. */
+.logo, .runout .brand { display: inline-flex; align-items: center; }
+.mark { flex: none; width: 1em; height: 1em; margin-right: .24em; color: var(--ink); }
+.mark .disc { fill: currentColor; }
+.mark .groove { fill: none; stroke: var(--bg); stroke-opacity: .3; stroke-width: .8; }
+.mark .loop { fill: none; stroke: var(--bg); stroke-width: 2.4; stroke-linecap: round; }
+.mark .loophd { fill: var(--bg); }
+.mark .lbl { fill: var(--onair); }
+.mark .hole { fill: var(--bg); }
+@media (prefers-reduced-motion: no-preference) {
+  .logo .mark { transition: transform .8s cubic-bezier(.3,.7,.2,1); }
+  .logo:hover .mark { transform: rotate(360deg); }
+}
+.mast-meta { font-size: 14px; color: var(--ink-3); }
+.mast-body { padding-top: 22px; }
+/* Hasło się zacina jak płyta: „to samo?” wraca jeszcze dwa razy, coraz ciszej.
+   To jedyny ruch na stronie, który dzieje się sam: raz, przy wejściu. */
+.claim { font-size: clamp(38px, 6vw, 68px); font-stretch: 64%; font-weight: 900; line-height: .96; letter-spacing: -0.015em; margin: 0; }
+.claim .cl1, .claim .cl2 { display: block; }
+.claim .echo { white-space: nowrap; }
+.claim .e1 { color: color-mix(in srgb, var(--ink) 42%, var(--bg)); }
+.claim .e2 { color: color-mix(in srgb, var(--ink) 18%, var(--bg)); }
+@media (prefers-reduced-motion: no-preference) {
+  .claim .echo { animation: skip .5s steps(1, end) both; }
+  .claim .e1 { animation-delay: .55s; }
+  .claim .e2 { animation-delay: 1.05s; }
+}
+@keyframes skip { 0% { opacity: 0; } 30% { opacity: 1; transform: translateX(-.06em); } 60% { opacity: .5; transform: translateX(.03em); } 100% { opacity: 1; transform: none; } }
+.intro { margin: 16px 0 0; color: var(--ink-2); max-width: 70ch; font-size: 18px; }
+@media (max-width: 600px) { .claim .cl2 { display: inline; } }
+/* Etykieta nad każdą częścią strony to numer ścieżki jak na okładce płyty:
+   strona A mówi o wybranej stacji, strona B o tle. Numery liczą się same (ukryta część nie zabiera numeru). */
+body { counter-reset: trk trkb; }
+.kicker { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; font-size: 16px; font-weight: 700; font-stretch: 85%; color: var(--ink-2); }
+.kicker::before { counter-increment: trk; content: "A" counter(trk); flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: radial-gradient(circle, var(--onair) 0 57%, transparent 58%), repeating-radial-gradient(circle, var(--ink) 0 1.5px, color-mix(in srgb, var(--ink) 82%, var(--bg)) 1.5px 2.5px);
+  color: #fff; font-size: 12px; font-weight: 800; font-stretch: 75%; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.side-b .kicker::before, .side-b ~ section .kicker::before { counter-increment: trkb; content: "B" counter(trkb); }
+
+
+/* ---------- radio: wyświetlacz + skala ---------- */
+.radio { background: #1c1d21; color: #e9e9e6; padding: 14px 16px 16px; margin-top: 24px; }
+.radio .onair { flex: none; color: #ff5048; font-size: 14px; }
+.radio .onair::before { background: #ff5048; }
+.radio .lcd { margin-top: 0; border-radius: 0; }
+.radio-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 12px; font-size: 14px; color: #a9abb0; }
+.lcd-meta { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.radio-foot .lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; min-width: 0; }
+.radio-foot .pick { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.radio-foot select { font-size: 16px; font-weight: 600; color: #f4f2ea; border-bottom: 1px solid #8d8f94; padding: 2px 26px 2px 0; }
+.radio-foot select option { color: #1c1d21; background: #f4f2ea; }
+.tuner { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; margin-top: 14px; display: grid; grid-template-columns: 44px 1fr 44px; gap: 10px; align-items: stretch; }
+.seek { border: 0; border-radius: 0; background: #f4f2ea; color: #1c1d21; font-size: 18px; cursor: pointer; }
+.seek:hover:not(:disabled) { background: #fff; }
+.seek:disabled { background: transparent; color: #4a4c52; box-shadow: inset 0 0 0 1px #3a3c41; cursor: default; }
+.scale { position: relative; height: 168px; background: #f4f2ea; color: #2b2b2a; cursor: pointer; touch-action: none; overflow: hidden; }
+.scale .minor { position: absolute; left: 16px; right: 16px; bottom: 56px; height: 8px; background: repeating-linear-gradient(90deg, #9b9a93 0 1px, transparent 1px 8px); opacity: .6; }
+.scale .base { position: absolute; left: 12px; right: 12px; bottom: 55px; border-top: 1px solid #2b2b2a; }
+.scale .tick { position: absolute; bottom: 56px; width: var(--tick-w, 3px); background: #2b2b2a; }
+.scale .tick.on { background: var(--onair); }
+.scale .lab, .scale .num { position: absolute; transform: translateX(-50%); line-height: 1; white-space: nowrap; pointer-events: none; z-index: 2; background: #f4f2ea; padding: 0 3px; }
+.scale .lab { top: 8px; font-size: 12px; color: #3a3a37; }
+.scale .lab.r2 { top: 24px; }
+.scale .lab .s { display: none; }
+@media (min-width: 641px) and (max-width: 900px) { .scale .lab .f { display: none; } .scale .lab .s { display: inline; } }
+.scale .num { bottom: 36px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.scale .lab.on, .scale .num.on { color: var(--onair); font-weight: 700; }
+.scale .lead { position: absolute; top: 21px; bottom: 56px; width: 0; border-left: var(--lead-w, 1px) dotted #a19f97; }
+.scale .lead.r2 { top: 37px; }
+.scale .ends { position: absolute; left: 10px; right: 10px; bottom: 9px; display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #55554f; pointer-events: none; }
+.scale .ends span { position: relative; z-index: 2; background: #f4f2ea; padding: 0 3px; }
+.scale .ends .unit { color: #2b2b2a; }
+.scale .needle { position: absolute; top: 0; bottom: 0; z-index: 1; width: var(--tick-w, 3px); background: var(--onair); }
+.scale .needle::before { content: ""; position: absolute; top: 0; left: calc(var(--tick-w, 3px) / 2 - 6.5px); border: 6.5px solid transparent; border-top-color: var(--onair); }
+@media (prefers-reduced-motion: no-preference) { .scale .needle { transition: left .35s cubic-bezier(.3,.7,.2,1); } }
+.radio-foot .hint { display: none; }
+@media (max-width: 900px) {
+  .scale .num { font-size: 11px; padding: 0 1px; }
+  .scale .lab { font-size: 11px; padding: 0 1px; }
+  .scale .ends .unit { display: none; }
+  /* bez podpisu w środku skali objaśnienie liczby idzie pod radio */
+  .radio-foot { flex-wrap: wrap; }
+  .radio-foot .hint { display: block; flex: 0 0 100%; font-size: 13px; }
+}
+@media (max-width: 640px) {
+  .scale .lab:not(.on), .scale .num:not(.on), .scale .lead { display: none; }
+  .scale .lab.on { top: 10px; font-size: 13px; }
+  .scale .e0 { transform: translateX(-10px); }
+  .scale .e1 { transform: translateX(calc(-100% + 10px)); }
+  .scale .num.on { font-size: 15px; }
+  .scale .ends { font-size: 12px; }
+  .radio-foot { flex-wrap: wrap; }
+  .radio-foot .hint { display: block; flex: 0 0 100%; font-size: 13px; }
+  .radio-foot .lead { flex: 0 0 100%; }
+}
+@media (max-width: 600px) { .tuner { grid-template-columns: 36px 1fr 36px; gap: 8px; } .radio { padding: 12px; } }
+
+/* ---------- werdykt ---------- */
+.verdict { padding: 36px 0 8px; }
+.verdict h2 { font-size: clamp(32px, 4.3vw, 47px); margin: 0; }
+.verdict h2 em { font-style: normal; color: var(--onair); }
+.verdict h2 > span { display: block; }
+.st-pick { position: relative; display: inline-block; white-space: nowrap; cursor: pointer; }
+.st-pick .car { display: inline-block; width: 0; height: 0; margin: 0 0 0 .14em; vertical-align: .2em; border-left: .17em solid transparent; border-right: .17em solid transparent; border-top: .2em solid var(--ink-3); }
+.st-pick select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; font-weight: 400; font-stretch: 100%; letter-spacing: 0; }
+.st-pick:hover .st-name { text-decoration: underline; text-decoration-thickness: .05em; text-underline-offset: .12em; }
+.st-pick:hover .car { border-top-color: var(--ink); }
+.st-pick:focus-within { outline: 2px solid var(--onair); outline-offset: 4px; }
+.verdict .sub { font-size: clamp(18px, 2.1vw, 21px); color: var(--ink-2); max-width: 50ch; margin: 22px 0 0; }
+
+.cap { font-size: 14px; color: var(--ink-3); margin: 10px 0 0; max-width: 70ch; }
+
+section { padding: 72px 0 0; }
+section > h2 { font-size: clamp(32px, 4.6vw, 48px); margin: 0 0 10px; }
+.lede { color: var(--ink-2); margin: 0 0 24px; max-width: 64ch; }
+
+/* ---------- sprawdź swoje radio ---------- */
+.controls { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: end; padding: 8px 0 20px; border-bottom: 1px solid var(--rule); }
+.controls label, .controls .lbl { display: block; font-size: 14px; color: var(--ink-3); margin-bottom: 6px; }
+select { font-size: 22px; font-weight: 700; font-stretch: 80%; padding: 6px 34px 6px 0; border: 0; border-bottom: 2px solid var(--ink); background: transparent; border-radius: 0; cursor: pointer; }
+select option { background: var(--bg); color: var(--ink); }
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--ink); }
+.seg button { border: 0; border-right: 1px solid var(--ink); background: transparent; font-size: 15px; padding: 8px 12px; cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+@media (max-width: 600px) { .seg button { flex: 1 1 33%; border-bottom: 1px solid var(--ink); } }
+/* ---------- rytm narracyjny: teza z danych, obok jedna liczba, pod spodem szeroki wykres ---------- */
+section { padding-top: 88px; }
+.ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 28px; }
+.ask .lbl { font-size: 15px; color: var(--ink-2); }
+.thesis { font-size: clamp(26px, 3.6vw, 40px); font-stretch: 80%; font-weight: 500; letter-spacing: 0; line-height: 1.16; margin: 0; max-width: 24ch; }
+.thesis strong { font-weight: 800; }
+.row .lede { margin: 14px 0 0; }
+.row + .strips, .row + .tabs { margin-top: 28px; }
+.fig { border-top: 3px solid var(--ink); padding-top: 12px; }
+.fig:empty { display: none; }
+.fig b { display: block; font-stretch: 62%; font-weight: 900; font-size: clamp(64px, 9vw, 116px); line-height: .88; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fig.txt b { font-size: clamp(40px, 5.4vw, 68px); line-height: 1; }
+.fig span { display: block; margin-top: 12px; color: var(--ink-2); font-size: 16px; line-height: 1.45; max-width: 30ch; }
+@media (max-width: 899px) {
+  .fig { margin: 24px 0 8px; display: flex; align-items: flex-end; gap: 16px; }
+  .fig span { margin-top: 0; padding-bottom: 4px; }
+  .fig.txt { display: block; }
+  .fig.txt span { margin-top: 8px; }
+}
+.big { font-size: clamp(26px, 3.6vw, 40px); font-stretch: 80%; font-weight: 500; line-height: 1.16; margin: 0; max-width: 26ch; }
+.big strong { font-weight: 800; }
+.facts { margin: 22px 0 0; padding: 0; list-style: none; max-width: 66ch; }
+.facts li { padding: 10px 0 10px 22px; border-top: 1px solid var(--faint); color: var(--ink-2); position: relative; }
+.facts li::before { content: ""; position: absolute; left: 0; top: 21px; width: 10px; height: 2px; background: var(--ink-3); }
+.facts li b { color: var(--ink); }
+.facts li.pred { color: var(--ink); }
+.facts li.pred::before { background: var(--onair); }
+.facts li.src { font-size: 15px; }
+.facts li.src::before { display: none; }
+.facts li.pred small { display: block; color: var(--ink-3); font-size: 14px; margin-top: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-top: 20px; }
+.btn { border: 0; background: var(--ink); color: var(--bg); font-weight: 700; padding: 12px 18px; cursor: pointer; }
+.linkbtn { border: 0; background: none; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 15px; }
+.actions a { font-size: 15px; color: var(--ink-2); }
+.sendbar { display: none; }
+@media (max-width: 600px) {
+  .sendbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--ink); z-index: 5; gap: 12px; align-items: center; visibility: hidden; transform: translateY(100%); transition: transform .25s ease, visibility .25s; }
+  .sendbar.show { visibility: visible; transform: none; }
+  .sendbar span { color: var(--bg); opacity: .8; font-size: 13px; line-height: 1.3; flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .sendbar button { background: var(--onair); color: #fff; border: 0; font-weight: 700; padding: 10px 14px; }
+  body { padding-bottom: 72px; }
+  .actions .btn { display: none; }
+}
+
+/* ---------- szeroki ekran: dwie kolumny zamiast pustki po prawej ---------- */
+@media (min-width: 900px) {
+  .verdict { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 56px; align-items: start; }
+  .verdict h2 { grid-column: 1 / -1; max-width: none; }
+  .verdict .cap { margin-top: 26px; font-size: 15px; }
+  .row { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); grid-template-rows: repeat(3, auto) 1fr; column-gap: 64px; align-items: start; }
+  .row > * { grid-column: 1; }
+  .row > .fig { grid-column: 2; grid-row: 1 / -1; }
+  #live .lede, .lede { max-width: 80ch; }
+}
+
+/* ---------- na antenie ---------- */
+.onair { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; font-stretch: 80%; color: var(--onair); letter-spacing: 0.04em; }
+.onair::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--onair); box-shadow: 0 0 0 3px color-mix(in srgb, var(--onair) 25%, transparent); }
+.lcd { margin-top: 16px; background: var(--lcd-bg); color: var(--lcd); padding: 22px 24px 20px; border-radius: 4px; box-shadow: inset 0 0 0 2px #000, inset 0 2px 18px rgba(0,0,0,.7); }
+.lcd .l1, .lcd .l2 { font-family: "Doto", ui-monospace, monospace; font-weight: 900; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 6px color-mix(in srgb, var(--lcd) 55%, transparent); }
+.lcd-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.lcd .l1 { --l1: clamp(22px, 3vw, 32px); min-width: 0; font-size: var(--l1); line-height: 1.5; height: calc(var(--l1) * 1.5); color: color-mix(in srgb, var(--lcd) 70%, var(--lcd-bg)); }
+/* Wszystkie trzy wiersze wyświetlacza mają stałą wysokość. Mniejsze pismo długich tytułów tylko się wyśrodkowuje,
+   a polskie znaki i symbole spoza czcionki Doto (rysowane czcionką zastępczą) nie powiększają wiersza.
+   Inaczej całe radio podskakiwało przy każdej zmianie stacji. */
+.lcd .l2 { --l2: clamp(30px, 5.4vw, 60px); font-size: var(--l2); line-height: 1.1; height: calc(var(--l2) * 1.1); margin-top: 4px; }
+/* tytuł może się skrócić, liczba emisji nigdy */
+.lcd .l2 { display: flex; column-gap: .5em; align-items: center; }
+.lcd .l2 .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lcd .l2 .c { flex: none; }
+.lcd .l2.long { font-size: clamp(26px, 4.2vw, 46px); }
+.lcd .l2.xlong { font-size: clamp(22px, 3.2vw, 36px); }
+@media (max-width: 600px) {
+}
+@keyframes lcdscroll { 0%, 16% { transform: translateX(0); } 84%, 100% { transform: translateX(var(--shift)); } }
+.lcd .scrolling, .lcd .l2 .t.scrolling { text-overflow: clip; }
+.lcd .scrolling > .mq { display: inline-block; animation: lcdscroll linear infinite alternate; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .lcd .scrolling, .lcd .l2 .t.scrolling { text-overflow: ellipsis; } .lcd .scrolling > .mq { display: inline; animation: none; } }
+@keyframes tune { 0% { opacity: 1; } 15% { opacity: .15; } 30% { opacity: .8; } 45% { opacity: .25; } 100% { opacity: 1; } }
+.lcd.tuning > * { animation: tune .45s steps(1, end); }
+.lcd .l3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: "Doto", ui-monospace, monospace; font-weight: 900; --l3: clamp(17px, 1.9vw, 22px); font-size: var(--l3); line-height: 1.35; height: calc(var(--l3) * 1.35); letter-spacing: .02em; color: color-mix(in srgb, var(--lcd) 75%, var(--lcd-bg)); text-shadow: 0 0 5px color-mix(in srgb, var(--lcd) 35%, transparent); margin-top: 10px; }
+
+
+/* ---------- dziś ---------- */
+.strips { display: grid; gap: 16px; }
+.strip .lbl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 15px; margin-bottom: 5px; }
+.strip .lbl span:first-child { font-weight: 600; }
+.strip .lbl span:last-child { color: var(--ink-3); }
+.track { position: relative; height: 26px; background: repeating-linear-gradient(90deg, var(--faint) 0 1px, transparent 1px calc(100% / 24)); border-bottom: 1px solid var(--ink-3); }
+.track .tick { position: absolute; bottom: 0; height: 22px; width: 3px; margin-left: -1.5px; background: var(--onair); }
+.track .tick::after { content: ""; position: absolute; inset: -4px -6px; }
+.track .now { position: absolute; bottom: -4px; top: -4px; border-left: 2px dotted var(--ink); }
+.track .next { position: absolute; bottom: 0; height: 22px; background: color-mix(in srgb, var(--onair) 28%, transparent); border-left: 2px solid var(--onair); }
+.axis24 { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-3); margin-top: 4px; }
+@media (max-width: 560px) { .axis24 span:nth-child(even) { display: none; } }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--ink-3); margin-top: 10px; }
+.legend i { display: inline-block; width: 3px; height: 12px; vertical-align: -1px; margin-right: 6px; background: var(--onair); }
+.legend i.n { width: 14px; background: color-mix(in srgb, var(--onair) 28%, transparent); border-left: 2px solid var(--onair); }
+.legend i.d { width: 0; border-left: 2px dotted var(--ink); background: none; }
+
+/* ---------- tabele ---------- */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th { font-weight: 500; color: var(--ink-3); text-align: right; padding: 8px; border-bottom: 2px solid var(--ink); white-space: nowrap; vertical-align: bottom; }
+td { text-align: right; padding: 9px 8px; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+.bar { position: relative; height: 12px; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bar); }
+.bar span { position: absolute; top: -4px; font-size: 14px; padding-left: 6px; white-space: nowrap; }
+.tabs { display: inline-flex; border: 1px solid var(--ink); margin-bottom: 16px; }
+.tabs button { border: 0; background: transparent; font-size: 15px; padding: 8px 14px; cursor: pointer; border-right: 1px solid var(--ink); }
+.tabs button:last-child { border-right: 0; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); }
+.songs td:first-child { color: var(--ink-3); width: 2.2em; }
+.songs td:nth-child(2), .songs th:nth-child(2) { text-align: left; }
+.songs .a { color: var(--ink-2); }
+.songs .plays { width: 28%; }
+.songs td:last-child { white-space: nowrap; }
+.songs .mvc { white-space: nowrap; color: var(--ink-2); width: 6em; }
+.songs .mvc .eq { color: var(--ink-3); }
+.songs .mvc .new { color: var(--ink); font-weight: 700; }
+.songs .mv-sm { display: none; }
+.rank tbody tr { cursor: pointer; }
+.rank tbody tr:hover td:first-child { text-decoration: underline; }
+.rank tr.sel td { background: var(--faint); }
+.rank td:first-child { white-space: nowrap; font-weight: 600; }
+.rank tr.sel .bar i { background: var(--onair); }
+@media (max-width: 640px) { .hide-sm { display: none; } }
+
+/* ---------- czy to źle ---------- */
+.fair { display: grid; grid-template-columns: 3fr 2fr; gap: 40px; }
+.fair p { margin: 0 0 14px; color: var(--ink-2); }
+.fair p b { color: var(--ink); }
+.row + .scroll, .row + .bars, .row + .pl-key { margin-top: 28px; }
+.tbl td:first-child { font-weight: 600; white-space: nowrap; }
+.tbl td:nth-child(2), .tbl th:nth-child(2) { text-align: left; }
+.tbl tr.sel td { background: var(--faint); }
+.tbl .a { color: var(--ink-2); font-weight: 400; }
+/* listy z paskami: stacje do porównania, klikalne */
+.bars { border-top: 2px solid var(--ink); }
+.bars button { width: 100%; display: grid; grid-template-columns: 180px 1fr 64px; align-items: center; gap: 16px; background: none; border: 0; border-bottom: 1px solid var(--rule); padding: 9px 0; cursor: pointer; text-align: left; }
+.bars .nm { font-weight: 600; }
+.bars button:hover .nm { text-decoration: underline; }
+.bars button.sel .nm::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--onair); vertical-align: 1px; }
+.bars .tr { height: 12px; }
+.bars .tr i { display: block; height: 100%; background: var(--bar); min-width: 1px; }
+.bars .v { text-align: right; font-variant-numeric: tabular-nums; }
+.bars.pair button { grid-template-columns: 180px 1fr; cursor: pointer; }
+.bars.pair .tr { height: auto; display: grid; gap: 3px; }
+.bars.pair .bl { display: flex; align-items: center; gap: 8px; }
+.bars.pair .bl i { height: 9px; flex: none; }
+.bars.pair .bl i.d { background: var(--s3); }
+.bars.pair .bl i.n { background: var(--bar); }
+.bars.pair .bl em { font-style: normal; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.pl-key { margin: 0 0 10px; }
+.pl-key i { width: 14px !important; height: 9px !important; }
+.pl-key i.d { background: var(--s3) !important; border: 0 !important; }
+.pl-key i.n { background: var(--bar) !important; border: 0 !important; }
+@media (max-width: 600px) {
+  .bars button { grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .bars .tr { grid-column: 1 / -1; order: 3; height: 8px; }
+  .bars.pair button { grid-template-columns: 1fr; }
+  .bars.pair .tr { order: 0; height: auto; }
+}
+.more-rows { display: block; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--rule); background: none; text-align: left; font-size: 15px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.more-rows:hover { color: var(--ink); }
+.contrast { border-top: 2px solid var(--ink); }
+.contrast div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.contrast div.gap { border-bottom: 0; padding: 2px 0; color: var(--ink-3); }
+.contrast span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
+.contrast div.cur span:first-child { font-weight: 700; }
+.contrast span:first-child i { display: inline-block; min-width: 2em; font-style: normal; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.contrast div.cur span:first-child i { color: var(--onair); font-weight: 700; }
+.contrast .more-btn { display: block; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--rule); background: none; text-align: left; font-size: 15px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.contrast .more-btn:hover { color: var(--ink); }
+@media (max-width: 760px) { .fair { grid-template-columns: 1fr; } }
+
+/* ---------- rozwijane ---------- */
+details.more { margin-top: 64px; border-top: 2px solid var(--ink); }
+details.more + details.more { margin-top: 0; }
+details.more > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 16px 0; font-stretch: 68%; font-weight: 800; font-size: clamp(24px, 3.4vw, 32px); }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: "+"; font-stretch: 100%; font-weight: 400; color: var(--ink-3); }
+details.more[open] > summary::after { content: "–"; }
+details.more > summary small { font-size: 15px; font-weight: 400; font-stretch: 100%; color: var(--ink-3); margin-left: 10px; }
+details.more .inner { padding-bottom: 24px; }
+details.more h3 { font-size: 24px; margin: 28px 0 8px; }
+.nat { list-style: none; margin: 0; padding: 0; counter-reset: n; }
+.nat li { display: grid; grid-template-columns: 32px 1fr auto; gap: 0 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+.nat li::before { grid-row: 1 / span 2; counter-increment: n; content: counter(n); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.nat .t { font-weight: 700; }
+.nat .a { color: var(--ink-2); }
+.nat .p { grid-column: 3; grid-row: 1 / span 2; font-variant-numeric: tabular-nums; text-align: right; font-weight: 700; }
+.nat .p small { display: block; color: var(--ink-3); font-size: 13px; font-weight: 400; }
+.nat .st { grid-column: 2; color: var(--ink-3); font-size: 14px; }
+.heat { display: grid; grid-template-columns: minmax(120px, 260px) repeat(24, minmax(14px, 1fr)) 48px; gap: 2px; font-size: 13px; align-items: center; min-width: 620px; }
+.heat .lab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; }
+.heat .lab small { color: var(--ink-3); }
+.heat .cell { height: 22px; }
+.heat .hh { color: var(--ink-3); font-size: 11px; text-align: center; }
+.heat .tot { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.legend-seq { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 12px; margin-top: 12px; }
+.legend-seq .ramp { display: flex; gap: 2px; }
+.legend-seq .ramp i { width: 18px; height: 10px; }
+.cols { display: grid; grid-template-columns: 40px repeat(24, 1fr); gap: 2px; align-items: end; height: 170px; position: relative; }
+.cols .col { background: var(--s3); min-height: 1px; }
+.cols .col.work { background: var(--bar); }
+.cols .avg { position: absolute; left: 42px; right: 0; border-top: 2px dashed var(--onair); pointer-events: none; }
+.cols .avg span { position: absolute; right: 0; top: -22px; font-size: 12px; color: var(--onair); background: var(--bg); padding: 0 4px; }
+.cols .axis { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; color: var(--ink-3); font-size: 11px; text-align: right; padding-right: 6px; }
+.work-key span:last-child { grid-column: 10 / span 8; border-top: 3px solid var(--bar); padding-top: 3px; font-size: 12px; color: var(--ink-2); }
+.hours { display: grid; grid-template-columns: 40px repeat(24, 1fr); gap: 2px; color: var(--ink-3); font-size: 11px; text-align: center; margin-top: 4px; }
+.gridlines { position: absolute; left: 42px; right: 0; top: 0; bottom: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+.gridlines i { border-top: 1px solid var(--rule); }
+
+footer { margin-top: 64px; padding: 0; border-top: 3px solid var(--ink); color: var(--ink-3); font-size: 14px; }
+.about { padding: 28px 0 20px; border-bottom: 1px solid var(--rule); }
+.about h2 { font-size: clamp(26px, 3.2vw, 32px); margin: 0 0 12px; color: var(--ink); }
+.about p { margin: 0 0 12px; color: var(--ink-2); font-size: 16px; max-width: 68ch; }
+@media (min-width: 900px) { .about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 56px; } }
+details.note { border-bottom: 1px solid var(--rule); }
+details.note > summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 0; font-size: 16px; font-weight: 600; color: var(--ink); }
+details.note > summary::-webkit-details-marker { display: none; }
+details.note > summary::after { content: "+"; font-weight: 400; color: var(--ink-3); }
+details.note[open] > summary::after { content: "–"; }
+details.note > p:last-child, details.note > dl:last-child { margin-bottom: 20px; }
+details.note > p:first-of-type { margin-top: 0; }
+/* Koniec strony to rowek wybiegowy płyty: ciemny pas jak obudowa radia, w nim duży znak.
+   Pas ma własne kolory (te same w obu motywach), a znak bierze je ze zmiennych. */
+.runout { --bg: #1c1d21; --ink: #f4f2ea; --ink-2: #c3c5ca; --ink-3: #9a9da4; --onair: #ff5048;
+  position: relative; margin-top: 48px; padding: 56px 0 64px; background: var(--bg); color: var(--ink-2);
+  box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+.runout-txt { position: relative; z-index: 1; max-width: 30rem; }
+.runout .brand { font-stretch: 64%; font-weight: 900; font-size: clamp(40px, 6vw, 64px); line-height: 1; letter-spacing: -0.015em; color: var(--ink); white-space: nowrap; }
+.runout .tag { margin: 10px 0 28px; font-size: 19px; color: var(--ink-2); }
+.runout p { max-width: none; }
+.again { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 18px 10px 14px; border: 1px solid var(--ink-3); background: transparent; color: var(--ink); font-weight: 700; font-size: 16px; cursor: pointer; }
+.again:hover { border-color: var(--ink); }
+.again svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.runout .who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 36px 0 0; color: var(--ink); font-size: 15px; font-weight: 600; }
+.runout .ico { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; color: var(--ink-2); }
+.runout .who .ico:first-of-type { margin-left: 6px; }
+.runout a.ico[href]:hover { color: var(--onair); }
+.runout .indep { margin: 2px 0 0; font-size: 14px; color: var(--ink-3); }
+/* Duża płyta z prawej, przycięta krawędzią pasa i ekranu; zakręci się, gdy ktoś najedzie na „Puść od początku”.
+   Pudełko ma szerokość ekranu i samo przycina płytę, więc strona nigdy nie przewija się w bok. */
+.vinyl-box { position: absolute; top: 0; bottom: 0; left: calc(50% - 50vw); width: 100vw; overflow: hidden; pointer-events: none; }
+.vinyl { position: absolute; top: 50%; right: calc((100vw - min(1040px, 100vw)) / 2 - 150px); width: 520px; height: 520px; margin-top: -260px; --ink: #2a2c31; color: var(--ink); }
+.vinyl .disc { fill: currentColor; }
+.vinyl .groove { fill: none; stroke: #000; stroke-opacity: .35; stroke-width: .12; }
+.vinyl .loop { fill: none; stroke: var(--bg); stroke-width: 1.6; stroke-linecap: round; }
+.vinyl .loophd { fill: var(--bg); }
+.vinyl .lbl { fill: color-mix(in srgb, var(--onair) 50%, var(--bg)); }
+.vinyl .hole { fill: var(--bg); }
+@media (prefers-reduced-motion: no-preference) {
+  .vinyl { transition: transform 1.6s cubic-bezier(.3,.7,.2,1); }
+  .runout:has(.again:hover) .vinyl, .runout:has(.again:focus-visible) .vinyl { transform: rotate(360deg); }
+}
+@media (max-width: 760px) {
+  .vinyl { top: auto; bottom: -170px; right: -120px; width: 340px; height: 340px; margin-top: 0; }
+  .runout { padding-bottom: 200px; }
+}
+footer p { max-width: 75ch; }
+.defs { display: grid; grid-template-columns: minmax(200px, 290px) minmax(0, 60ch); gap: 6px 24px; margin: 0 0 16px; }
+.defs dt { color: var(--ink-2); font-weight: 600; }
+.defs dd { margin: 0; }
+#tip { position: fixed; pointer-events: none; z-index: 10; background: var(--ink); color: var(--bg); font-size: 13px; padding: 6px 9px; border-radius: 4px; opacity: 0; max-width: 280px; }
+#toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; font-size: 14px; opacity: 0; pointer-events: none; z-index: 6; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 600px) {
+  .songs .bar i { display: none; }
+  .songs .bar span { position: static; padding: 0; font-weight: 600; }
+  .songs .plays { width: 3.5em; text-align: right; }
+  .songs td:last-child { font-size: 14px; color: var(--ink-2); }
+  .songs .bar { height: auto; }
+  .songs .mv-sm { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+  .heat { grid-template-columns: 118px repeat(24, 1fr) 30px; min-width: 0; gap: 1px; font-size: 11px; }
+  .heat .lab small { display: none; }
+  .heat .cell { height: 18px; }
+  .heat .hh { font-size: 10px; }
+  .seg button { white-space: nowrap; font-size: 14px; padding: 8px 6px; min-height: 44px; }
+  .tabs button { min-height: 44px; }
+  .rank th { white-space: normal; }
+  .rank td:nth-child(2) { white-space: nowrap; }
+  .rank th:nth-child(4) { width: 6.5em; }
+  details.more > summary small { display: block; margin: 2px 0 0; }
+  .defs { grid-template-columns: 1fr; gap: 0; }
+  .defs dt { margin-top: 10px; }
+}
+@media (max-width: 600px) {
+  .lcd-top { flex-wrap: wrap; row-gap: 6px; }
+  /* na telefonie: nazwa stacji w pierwszym wierszu, napis „najczęściej grane dziś” pod spodem */
+  .lcd-top { align-items: center; }
+  .lcd .l1 { flex: 1 1 0; order: 1; }
+  .lcd-meta { display: contents; }
+  .lcd .onair { order: 3; flex: 0 0 100%; }
+  .logo { font-size: 26px; }
+  /* na telefonie: logo i przełącznik motywu w pierwszym wierszu, opis pod spodem */
+  .mast-meta { font-size: 13px; order: 3; flex: 0 0 100%; margin-left: 0; }
+  .intro { font-size: 16px; line-height: 1.5; }
+  .radio .onair { font-size: 13px; }
+  .lcd .l2 .c .d { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="mast">
+    <div class="mast-top">
+      <a class="logo" href="./" aria-label="Zdarta Płyta, strona główna"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle class="disc" cx="16" cy="16" r="15.5"/><circle class="groove" cx="16" cy="16" r="13.2"/><path class="loop" d="M19.67 6.91A9.8 9.8 0 1 1 9.44 8.72"/><path class="loophd" d="M11.89 6.51 11.32 10.80 7.57 6.64z"/><circle class="lbl" cx="16" cy="16" r="4.2"/><circle class="hole" cx="16" cy="16" r="1.2"/></svg>Zdarta&nbsp;Płyta</a>
+      <span class="mast-meta">17 stacji, 30 dni, nowe dane co 15 minut</span>
+      <button class="theme" id="theme" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"></svg><span></span></button>
+    </div>
+    <div class="mast-body">
+      <h1 class="claim"><span class="cl1">Ile razy Twoje radio</span> <span class="cl2">gra to samo? <span class="echo e1" aria-hidden="true">to samo?</span> <span class="echo e2" aria-hidden="true">to samo?</span></span></h1>
+      <p class="intro">Zapisujemy każdą piosenkę, która leci w 17 ogólnopolskich stacjach, i liczymy, jak często wracają te same. Znajdź swoją stację na skali radia albo wybierz ją z listy.</p>
+    </div>
+  </header>
+  <noscript><p class="lede">Do pokazania wyników potrzebny jest JavaScript. Włącz go w przeglądarce i odśwież stronę.</p></noscript>
+
+  <div class="radio">
+    <div class="lcd" aria-live="polite"><div class="lcd-top"><div class="l1" id="lcd1"></div><div class="lcd-meta"><span class="onair">NAJCZĘŚCIEJ GRANE DZIŚ</span></div></div><div class="l2" id="lcd2"></div><div class="l3" id="lcd3"></div></div>
+    <div class="tuner">
+      <button class="seek" id="prev" aria-label="Stacja powtarzająca mniej">◀</button>
+      <div class="scale" id="scale" role="slider" tabindex="0" aria-label="Stacja, od najbardziej różnorodnej do najbardziej powtarzalnej" aria-valuemin="1" aria-valuemax="17">
+        <div class="minor"></div><div class="base"></div>
+        <div id="ticks"></div>
+        <div class="needle" id="needle"></div>
+        <div class="ends" aria-hidden="true"><span>← rzadko powtarza</span><span class="unit">liczba = co druga piosenka to jedna z tylu</span><span>często powtarza →</span></div>
+      </div>
+      <button class="seek" id="next" aria-label="Stacja powtarzająca więcej">▶</button>
+    </div>
+    <div class="radio-foot"><span class="hint">Przesuń wskazówkę albo użyj strzałek, żeby zmienić stację. Liczba pod wskazówką: co druga piosenka w tej stacji to jedna z tylu tytułów.</span><span class="lead"><span id="updated"></span></span><span class="pick"><label for="station">albo wybierz z listy</label><select id="station"></select></span></div>
+  </div>
+
+  <div class="verdict" id="verdict-box">
+    <h2 id="verdict"></h2>
+    <p class="sub" id="verdict-sub"></p>
+    <p class="cap" id="howto"></p>
+  </div>
+
+  <section id="check">
+    <p class="kicker">Radio w pracy</p>
+    <div class="ask"><span class="lbl" id="hours-lbl">Kiedy słuchasz? Dni robocze, godziny:</span><div class="seg" id="hours" role="group" aria-labelledby="hours-lbl"></div></div>
+    <div class="row">
+      <h2 class="thesis" id="res-big" aria-live="polite"></h2>
+      <aside class="fig" id="check-fig"></aside>
+      <ul class="facts" id="facts"></ul>
+      <div class="actions">
+        <button class="btn" id="share">Wyślij znajomym</button>
+        <button class="linkbtn" id="copy">Kopiuj link</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="live">
+    <p class="kicker">Godzina po godzinie</p>
+    <div class="row">
+      <h2 class="thesis" id="live-title"></h2>
+      <aside class="fig" id="live-fig"></aside>
+      <p class="lede" id="live-lede"></p>
+    </div>
+    <div class="strips" id="strips"></div>
+  </section>
+
+  <section id="top">
+    <p class="kicker">Najczęściej grane</p>
+    <div class="row">
+      <h2 class="thesis" id="songs-title"></h2>
+      <aside class="fig txt" id="songs-fig"></aside>
+      <p class="lede" id="songs-lede"></p>
+    </div>
+    <div class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-w="24h">24 godziny</button><button role="tab" data-w="7d">7 dni</button><button role="tab" data-w="30d">30 dni</button>
+    </div>
+    <div class="scroll"><table class="songs" id="songs"></table></div>
+  </section>
+
+  <section id="why" class="side-b">
+    <p class="kicker">Skąd te powtórki</p>
+    <h2>Czy to źle?</h2>
+    <div class="fair">
+      <div>
+        <p id="fair-1"></p>
+        <p>Kłopot w tym, że Polacy słuchają radia długo. Przeciętny słuchacz spędza z nim 4 godziny i 5 minut dziennie, a co czwarty słucha 6 godzin lub dłużej, najczęściej w pracy: w biurze, urzędzie, sklepie. Ponad połowa (58%) słucha tylko jednej stacji. Kto słucha tak długo, ten słyszy, że piosenki się powtarzają. <a href="https://radiotrack.pl/wp-content/uploads/2026/02/KBR_Raport_RADIO_2025.pdf" target="_blank" rel="noopener">Źródło: KBR, Radio Track 2025</a>.</p>
+        <p>Da się inaczej. W zestawieniu: ile różnych piosenek zagrała każda stacja przez 30 dni, od największej liczby do najmniejszej.</p>
+      </div>
+      <div class="contrast" id="contrast"></div>
+    </div>
+  </section>
+
+  <section id="switch">
+    <p class="kicker">Na co przełączyć</p>
+    <div class="row">
+      <h2 class="thesis" id="switch-title"></h2>
+      <aside class="fig" id="switch-fig"></aside>
+      <p class="lede" id="switch-lede"></p>
+    </div>
+    <div class="bars" id="switch-list"></div>
+  </section>
+
+  <section id="xmas" hidden>
+    <p class="kicker">Licznik świąteczny</p>
+    <div class="row">
+      <h2 class="thesis" id="xmas-title"></h2>
+      <aside class="fig" id="xmas-fig"></aside>
+      <p class="lede" id="xmas-lede"></p>
+    </div>
+    <div class="scroll"><table class="tbl" id="xmas-table"></table></div>
+    <p class="cap" id="xmas-none"></p>
+  </section>
+
+  <section id="polish">
+    <p class="kicker">Polskie piosenki</p>
+    <div class="row">
+      <h2 class="thesis" id="pl-title"></h2>
+      <aside class="fig txt" id="pl-fig"></aside>
+      <p class="lede" id="pl-lede"></p>
+    </div>
+    <div class="legend pl-key"><span><i class="d"></i>w dzień (5:00–24:00)</span><span><i class="n"></i>w nocy (0:00–5:00)</span></div>
+    <div class="bars pair" id="pl-list"></div>
+    <p class="cap">To szacunek, a nie pomiar. Nie znamy języka piosenek, więc zgadujemy po tytule i wykonawcy; jak dokładnie, opisujemy w „Jak liczymy” na dole strony. <a href="https://api.sejm.gov.pl/eli/acts/DU/2015/1531/text.html" target="_blank" rel="noopener">Ustawa o radiofonii i telewizji</a> wymaga, żeby co najmniej 33% czasu przeznaczonego na piosenki przypadało na utwory po polsku, z czego 60% między 5:00 a 24:00. Nasz szacunek nie nadaje się do oceny, czy stacja spełnia ten wymóg.</p>
+  </section>
+
+  <details class="more">
+    <summary><span>Ranking wszystkich 17 stacji<small>od najbardziej powtarzalnej</small></span></summary>
+    <div class="inner scroll"><table class="rank" id="rank"></table></div>
+  </details>
+  <details class="more">
+    <summary><span>Najczęściej grane w Polsce<small>łącznie w 17 stacjach przez 30 dni</small></span></summary>
+    <div class="inner"><ol class="nat" id="nat"></ol></div>
+  </details>
+
+  <footer>
+    <div class="about" id="o-projekcie">
+      <h2>O projekcie</h2>
+      <div>
+        <p>Zdarta Płyta to niezależny projekt, który sprawdza, jak bardzo powtarzalne są polskie stacje radiowe. Nie oceniamy gustu stacji i nie mówimy, czego słuchać. Liczymy, ile różnych piosenek gra każda z nich i jak często wracają te same. Liczby da się sprawdzić w publicznym archiwum playlist, do którego prowadzą odnośniki „Sprawdź sam”, a cały kod, który je liczy, jest jawny: <a href="https://github.com/YacoobPL/zdartaplyta" target="_blank" rel="noopener">kod źródłowy na GitHubie</a>.</p>
+        <p>Nowe playlisty dociągamy co 15 minut, a statystyki liczymy z ostatnich 30 dni. Masz pomysł albo widzisz błąd? <a id="a-mail2">Napisz do autora</a>.</p>
+      </div>
+    </div>
+    <details class="note">
+      <summary>Skąd dane</summary>
+      <p><span id="src"></span> Liczymy każde zagranie piosenki zapisane w playliście stacji. Jeśli w archiwum brakuje jakichś godzin, nasze liczby wychodzą za niskie, a nie za wysokie. Gdy stacje zapisują tę samą piosenkę na różne sposoby (np. „A / B” i „A & B”), w rankingu ogólnopolskim liczymy ją jako jedną. Tytułom zapisanym bez polskich znaków dopisujemy je automatycznie.</p>
+      <p>Dane o tym, jak długo Polacy słuchają radia, pochodzą z raportu <a href="https://radiotrack.pl/wp-content/uploads/2026/02/KBR_Raport_RADIO_2025.pdf" target="_blank" rel="noopener">Komitetu Badań Radiowych „Radio 2025”</a> (Radio Track, Kantar Polska; styczeń–grudzień 2025, wiek 15–75, n = 83 773), slajdy 9–10.</p>
+    </details>
+    <details class="note">
+      <summary>Jak liczymy</summary>
+      <dl class="defs">
+      <dt>N różnych piosenek w miesiącu</dt><dd>Tyle różnych piosenek stacja zagrała przez 30 dni.</dd>
+      <dt>Co druga piosenka to jedna z N najczęściej granych</dt><dd>N to najmniejsza liczba piosenek, które razem dają połowę wszystkiego, co stacja zagrała. Liczymy zagrania, a nie minuty, i samą muzykę: bez rozmów, wiadomości i reklam.</dd>
+      <dt>Najbardziej powtarzalna stacja</dt><dd>Ta, w której to N jest najmniejsze. Według niego ułożona jest skala w radiu na górze strony.</dd>
+      <dt>Typowa stacja</dt><dd>Stacja ze środka zestawienia pod względem liczby różnych piosenek na 1000 zagranych. Liczymy na 1000 zagranych, bo stacje grają różną ilość muzyki: jedne 135 piosenek na dobę, inne prawie 400.</dd>
+      <dt>Wszystkie zmieściłyby się w N godzinach</dt><dd>Liczba różnych piosenek pomnożona przez średni czas od piosenki do piosenki w tej stacji. Mierzymy go nocą, gdy prawie nie ma rozmów i reklam; wychodzi od niecałych 3 do 4,5 minuty zależnie od stacji. Tak piszemy tylko wtedy, gdy wynik jest krótszy niż doba.</dd>
+      <dt>Połowa tego, co leci, to wciąż te same N</dt><dd>Tak piszemy o stacjach, w których co najmniej 40% piosenek leciało już w ciągu poprzedniej doby. N to najmniejsza liczba piosenek, które razem dają połowę wszystkiego, co stacja zagrała.</dd>
+      <dt>Największy hit leci N razy dziennie</dt><dd>Tyle razy dziennie leci średnio najczęściej grana piosenka.</dd>
+      <dt>W ciągu dnia mało co się tu powtarza</dt><dd>Tak piszemy o stacjach, w których mniej niż 15% piosenek leciało już w ciągu poprzedniej doby.</dd>
+      <dt>Słuchanie w pracy</dt><dd>Dni robocze w wybranych godzinach.</dd>
+      <dt>Zmiana (w rankingu piosenek)</dt><dd>O ile razy więcej albo mniej piosenka leciała niż w poprzednim takim samym okresie: dobie albo 7 dniach. „Nowość” to piosenka, której nie było w naszych danych przed tym tygodniem, a leci już co najmniej raz dziennie.</dd>
+      <dt>Świąteczne piosenki</dt><dd>Liczymy od 1 października (albo od pierwszego dnia, z którego mamy dane) piosenki z listy najbardziej znanych świątecznych tytułów oraz te, które mają w tytule np. „Christmas” albo „kolęda”. Lista nie jest pełna, więc prawdziwa liczba może być wyższa.</dd>
+      <dt>Na co przełączyć</dt><dd>Dla wybranej stacji sprawdzamy każdą inną: jaka część tego, co tam leci, to piosenki, które wybrana stacja zagrała co najmniej 4 razy przez 30 dni.</dd>
+      <dt>Polskie piosenki (szacunek)</dt><dd>Nie znamy języka piosenek. Uznajemy piosenkę za polską, jeśli ma polski tytuł albo jej wykonawca ma w naszych danych inne piosenki z polskimi tytułami. Polscy wykonawcy śpiewający po angielsku są więc liczeni jako polscy, a polska piosenka z obcym tytułem nieznanego nam wykonawcy już nie. Ten sam błąd dotyczy dnia i nocy, dlatego porównanie dnia z nocą jest pewniejsze niż same procenty.</dd>
+      <dt>O ile się mylimy w przewidywaniach</dt><dd>Sprawdzamy przewidywania na danych, których wcześniej nie widziały: typowe przerwy liczymy z wcześniejszych dni, a test robimy na ostatnich 7 dobach. Podajemy, o ile minut zwykle rozminęliśmy się z prawdziwą godziną.</dd>
+      <dt>Kiedy piosenka poleci znowu</dt><dd>Ostatnie zagranie plus typowa przerwa z 30 dni. To nasz szacunek, a nie ramówka stacji.</dd>
+      </dl>
+      <p>Wszystkie obliczenia można prześledzić w <a href="https://github.com/YacoobPL/zdartaplyta" target="_blank" rel="noopener">kodzie źródłowym na GitHubie</a> (licencja MIT).</p>
+    </details>
+    <div class="runout">
+      <div class="vinyl-box" aria-hidden="true"><svg class="vinyl" viewBox="0 0 32 32" aria-hidden="true"><circle class="disc" cx="16" cy="16" r="15.5"/><circle class="groove" cx="16" cy="16" r="14.4"/><circle class="groove" cx="16" cy="16" r="13.2"/><circle class="groove" cx="16" cy="16" r="12"/><circle class="groove" cx="16" cy="16" r="7.4"/><circle class="groove" cx="16" cy="16" r="6.4"/><path class="loop" d="M19.67 6.91A9.8 9.8 0 1 1 9.44 8.72"/><path class="loophd" d="M11.89 6.51 11.32 10.80 7.57 6.64z"/><circle class="lbl" cx="16" cy="16" r="4.2"/><circle class="hole" cx="16" cy="16" r=".7"/></svg></div>
+      <div class="runout-txt">
+        <b class="brand"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle class="disc" cx="16" cy="16" r="15.5"/><circle class="groove" cx="16" cy="16" r="13.2"/><path class="loop" d="M19.67 6.91A9.8 9.8 0 1 1 9.44 8.72"/><path class="loophd" d="M11.89 6.51 11.32 10.80 7.57 6.64z"/><circle class="lbl" cx="16" cy="16" r="4.2"/><circle class="hole" cx="16" cy="16" r="1.2"/></svg>Zdarta&nbsp;Płyta</b>
+        <p class="tag">Sprawdzamy radio na okrągło.</p>
+        <button class="again" id="again" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.2 3.6A7 7 0 1 1 5 5.6"/><path d="M4.2 2.4v3.9h3.9"/></svg>Puść od początku</button>
+        <p class="who">Autor: Jakub Kaczorowski
+          <a class="ico" id="a-gh" aria-label="Kod źródłowy na GitHubie" title="Kod źródłowy na GitHubie" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+          <a class="ico" id="a-mail" aria-label="Napisz e-mail do autora" title="E-mail"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14"/><path d="M3 7l9 7 9-7"/></svg></a>
+        </p>
+        <p class="indep">Projekt niezależny, niepowiązany z żadną stacją radiową.</p>
+      </div>
+    </div>
+  </footer>
+</div>
+<div class="sendbar"><span id="sendbar-txt"></span><button id="share2">Wyślij znajomym</button></div>
+<div id="tip" role="tooltip"></div>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => n == null ? "–" : n.toLocaleString("pl-PL");
+const form = (n, one, few, many) => {
+  n = Math.abs(Math.round(n));
+  const n10 = n % 10, n100 = n % 100;
+  if (n === 1) return one;
+  if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+  return many;
+};
+const razy = n => `${fmt(n)} ${form(n, "raz", "razy", "razy")}`;
+const piosenki = n => `${fmt(n)} ${form(n, "piosenka", "piosenki", "piosenek")}`;
+const piosenkiAcc = n => `${fmt(n)} ${form(n, "piosenkę", "piosenki", "piosenek")}`;
+const rozne = n => `${fmt(n)} ${form(n, "różną piosenkę", "różne piosenki", "różnych piosenek")}`;
+// miejsce stacji słowami: „druga najbardziej powtarzalna”, a w dolnej połowie stawki „trzecia najmniej powtarzalna”
+const ORD = ["", "", "druga", "trzecia", "czwarta", "piąta", "szósta", "siódma", "ósma", "dziewiąta"];
+function rankSentence(place, n) {
+  if (place === 1) return `To najbardziej powtarzalna z ${n} sprawdzonych stacji.`;
+  if (place === n) return `To najmniej powtarzalna z ${n} sprawdzonych stacji.`;
+  if (place <= 6) return `To ${ORD[place]} najbardziej powtarzalna z ${n} sprawdzonych stacji.`;
+  if (place > n - 6) return `To ${ORD[n - place + 1]} najmniej powtarzalna z ${n} sprawdzonych stacji.`;
+  return `Pod względem powtórek jest w środku stawki: ${place}. miejsce na ${n} sprawdzonych stacji, licząc od najbardziej powtarzalnej.`;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const median = a => { const b = a.filter(x => x != null).sort((x, y) => x - y); return b.length ? (b.length % 2 ? b[(b.length - 1) / 2] : (b[b.length / 2 - 1] + b[b.length / 2]) / 2) : null; };
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const tip = $("#tip");
+function bindTip(el, html) {
+  el.addEventListener("pointerenter", () => { tip.innerHTML = html; tip.style.opacity = 1; });
+  el.addEventListener("pointermove", e => { const w = tip.offsetWidth; tip.style.left = Math.min(e.clientX + 12, innerWidth - w - 8) + "px"; tip.style.top = (e.clientY + 14) + "px"; });
+  el.addEventListener("pointerleave", () => { tip.style.opacity = 0; });
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.opacity = 0, 2400); }
+function gapText(h) {
+  if (h == null) return "–";
+  if (h < 1) return Math.round(h * 60) + " min";
+  if (h >= 24) {
+    const d = Math.round(h / 2.4) / 10;
+    return Number.isInteger(d) ? `${d} ${form(d, "dzień", "dni", "dni")}` : `${String(d).replace(".", ",")} dnia`;
+  }
+  const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+  return mm ? `${hh} h ${mm} min` : `${hh} h`;
+}
+const hhmm = ts => ts.slice(11, 16);
+const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const parseTs = ts => new Date(ts.replace(" ", "T"));
+const fmtTime = d => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+const roundTo5 = d => new Date(Math.round(d.getTime() / 300000) * 300000);
+const ddmmyyyy = iso => iso.slice(8, 10) + "-" + iso.slice(5, 7) + "-" + iso.slice(0, 4);
+const dayName = iso => new Date(iso + "T12:00:00").toLocaleDateString("pl-PL", { day: "numeric", month: "long" });
+const archiveUrl = (st, isoDate, h0, h1) => `https://www.odsluchane.eu/szukaj.php?r=${st.src_id}&date=${ddmmyyyy(isoDate)}&time_from=${h0}&time_to=${h1 % 24}`;
+function lastWorkday(iso) { const d = new Date(iso + "T12:00:00"); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); }
+const nb = t => t.replace(/ /g, "\u00a0");
+const pagePath = k => k.replace(/_/g, "-") + "/";
+
+// dane autora w stopce: po wpisaniu adresów ikony stają się odnośnikami
+const AUTHOR = { github: "https://github.com/YacoobPL/zdartaplyta", mail: ["kontakt", "zdartaplyta.pl"].join("@") };
+const HOURS = [["8-16", "8–16"], ["6-14", "6–14"], ["9-17", "9–17"], ["14-22", "14–22"], ["7-9", "rano 7–9"], ["16-18", "po pracy 16–18"]];
+const params = new URLSearchParams(location.search);
+let D, current, order, byRot, byName, hours = "8-16", win = "7d", dayIdx = 0;
+
+async function load() { return window.RADIO_DATA || await (await fetch("data.json", { cache: "no-store" })).json(); }
+
+async function init() {
+  D = await load();
+  byRot = Object.keys(D.stations).sort((a, b) => D.stations[a].rotation["50"] - D.stations[b].rotation["50"]);
+  order = byRot.slice().reverse(); // skala: od różnorodnej (lewo) do powtarzalnej (prawo)
+  const want = params.get("stacja") || window.DEFAULT_STATION;
+  current = D.stations[want] ? want : byRot[0];
+  if (HOURS.some(h => h[0] === params.get("godziny"))) hours = params.get("godziny");
+
+  buildTuner();
+  byName = Object.keys(D.stations).sort((a, b) => D.stations[a].name.localeCompare(D.stations[b].name, "pl")); // listy wyboru: alfabetycznie
+  $("#station").innerHTML = byName.map(k => `<option value="${k}">${esc(D.stations[k].name)}</option>`).join("");
+  $("#station").addEventListener("change", e => select(e.target.value));
+  $("#verdict").addEventListener("change", e => { if (e.target.id === "station2") select(e.target.value); });
+  $("#contrast").addEventListener("click", e => { const b = e.target.closest(".more-btn"); if (b) { contrastOpen = b.dataset.open === "1"; renderContrast(); } });
+  $("#live-title").addEventListener("change", e => { if (e.target.id === "day") { dayIdx = +e.target.value; renderLive(); } });
+  $("#hours").innerHTML = HOURS.map(([k, l]) => `<button data-h="${k}">${l}</button>`).join("");
+  $("#hours").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { hours = b.dataset.h; syncUrl(); renderCheck(); } });
+  $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { win = b.dataset.w; renderSongs(); clampAll(); } });
+  $("#share").addEventListener("click", share); $("#share2").addEventListener("click", share);
+  $("#copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(shareUrl()); toast("Link skopiowany"); } catch { toast("Skopiuj adres z paska przeglądarki"); } });
+
+  if (AUTHOR.github) $("#a-gh").href = AUTHOR.github;
+  if (AUTHOR.mail) { $("#a-mail").href = "mailto:" + AUTHOR.mail; $("#a-mail2").href = "mailto:" + AUTHOR.mail; }
+  renderStatic();
+  select(current, true);
+  startAutoTune();
+  watchSendbar();
+  setInterval(async () => { try { D = await load(); renderStatic(); renderLcd(); renderVerdict(); renderLive(); renderSongs(); renderCheck(); renderXmas(); renderSwitch(); renderPolish(); clampAll(); } catch {} }, 5 * 60 * 1000);
+}
+
+// pasek „Wyślij znajomym” na telefonie: dopiero gdy ktoś przeczytał wynik stacji, a nie na pierwszym ekranie
+function watchSendbar() {
+  const bar = $(".sendbar"), box = $("#verdict-box");
+  const upd = () => bar.classList.toggle("show", box.getBoundingClientRect().bottom < innerHeight);
+  addEventListener("scroll", upd, { passive: true }); addEventListener("resize", upd); upd();
+}
+
+/* ---------- tuner ---------- */
+const SHORT = { nowy_swiat: "Nowy Świat", radio_357: "357", trojka: "Trójka", jedynka: "Jedynka", chillizet: "ChilliZET", antyradio: "Antyradio",
+  zlote_przeboje: "Złote Prz.", rmf_classic: "Classic", radio_plus: "Plus", vox_fm: "VOX", eska_rock: "Eska Rock", rmf_fm: "RMF FM",
+  radio_zet: "ZET", eska: "ESKA", meloradio: "Melo", rmf_maxx: "MAXX", kiss_fm: "KISS" };
+const DIAL = { nowy_swiat: "Nowy Świat", radio_357: "Radio 357", trojka: "Trójka", jedynka: "Jedynka", chillizet: "ChilliZET", antyradio: "Antyradio",
+  zlote_przeboje: "Złote Przeboje", rmf_classic: "RMF Classic", radio_plus: "Radio Plus", vox_fm: "VOX FM", eska_rock: "Eska Rock", rmf_fm: "RMF FM",
+  radio_zet: "Radio ZET", eska: "Radio ESKA", meloradio: "Meloradio", rmf_maxx: "RMF MAXX", kiss_fm: "KISS FM" };
+const posOf = i => 6 + (i / (order.length - 1)) * 88; // % szerokości skali
+function buildTuner() {
+  const ns = order.map(k => D.stations[k].rotation["50"]);
+  const lmax = Math.log(Math.max(...ns)), lmin = Math.log(Math.min(...ns));
+  $("#ticks").innerHTML = order.map((k, i) => {
+    const rep = (lmax - Math.log(D.stations[k].rotation["50"])) / (lmax - lmin); // 0 = różnorodna, 1 = w kółko
+    const edge = i === 0 ? " e0" : i === order.length - 1 ? " e1" : "";
+    return `<span class="lead${i % 2 ? " r2" : ""}" data-i="${i}"></span><span class="tick" data-k="${k}" data-i="${i}" style="height:${Math.round(10 + rep * 52)}px"></span>` +
+      `<span class="lab${i % 2 ? " r2" : ""}${edge}" data-k="${k}" data-i="${i}"><span class="f">${esc(DIAL[k] || D.stations[k].name)}</span><span class="s">${esc(SHORT[k] || D.stations[k].name)}</span></span>` +
+      `<span class="num${edge}" data-k="${k}" data-i="${i}">${fmt(D.stations[k].rotation["50"])}</span>`;
+  }).join("");
+  layoutTuner();
+  // przelicz po zmianie rozmiaru okna, powiększenia albo po pojawieniu się paska przewijania (przesuwa stronę o kilka pikseli)
+  const relayout = () => { clearTimeout(layoutTuner.t); layoutTuner.t = setTimeout(() => { layoutTuner(); renderTuner(); }, 120); };
+  addEventListener("resize", relayout);
+  if (window.ResizeObserver) new ResizeObserver(relayout).observe(document.documentElement);
+  const sc = $("#scale");
+  const pick = e => {
+    const r = sc.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 100;
+    let best = 0; order.forEach((k, i) => { if (Math.abs(posOf(i) - x) < Math.abs(posOf(best) - x)) best = i; });
+    if (order[best] !== current) select(order[best]);
+  };
+  let drag = false;
+  sc.addEventListener("pointerdown", e => { e.preventDefault(); sc.focus({ preventScroll: true }); drag = true; sc.setPointerCapture(e.pointerId); pick(e); });
+  sc.addEventListener("pointermove", e => { if (drag) pick(e); });
+  sc.addEventListener("pointerup", () => { drag = false; });
+  sc.addEventListener("keydown", e => {
+    const i = order.indexOf(current);
+    const to = { ArrowRight: i + 1, ArrowUp: i + 1, ArrowLeft: i - 1, ArrowDown: i - 1, Home: 0, End: order.length - 1 }[e.key];
+    if (to != null) { e.preventDefault(); select(order[Math.max(0, Math.min(order.length - 1, to))]); }
+  });
+  $("#prev").addEventListener("click", () => { const i = order.indexOf(current); if (i > 0) select(order[i - 1]); });
+  $("#next").addEventListener("click", () => { const i = order.indexOf(current); if (i < order.length - 1) select(order[i + 1]); });
+}
+// Pozycje i grubości liczone w fizycznych pikselach ekranu, nie w pikselach CSS. Przy skalowaniu systemu
+// 125% albo 150% kreska „3 px” to 3,75 albo 4,5 piksela ekranu, więc przeglądarka rysowała ją raz cieńszą,
+// raz grubszą. Tu każda kreska ma tyle samo pikseli ekranu, a kropkowana linia stoi dokładnie w jej środku.
+function tunerGeo() {
+  const sc = $("#scale"), dpr = window.devicePixelRatio || 1, left = sc.getBoundingClientRect().left, w = sc.clientWidth;
+  const ld = Math.max(1, Math.round(dpr));        // linia prowadząca, w pikselach ekranu
+  let wd = Math.max(ld, Math.round(3 * dpr));     // kreska i wskazówka, w pikselach ekranu
+  if ((wd - ld) % 2) wd += wd > 3 * dpr ? -1 : 1; // ta sama parzystość co linia, żeby dało się ją wyśrodkować
+  const at = i => {
+    const L = Math.round((left + w * posOf(i) / 100) * dpr); // lewa krawędź linii prowadzącej na siatce ekranu
+    return { lead: L / dpr - left, tick: (L - (wd - ld) / 2) / dpr - left, mid: (L + ld / 2) / dpr - left };
+  };
+  return { at, tickW: wd / dpr, leadW: ld / dpr };
+}
+function layoutTuner() {
+  const g = tunerGeo(), sc = $("#scale");
+  sc.style.setProperty("--tick-w", g.tickW + "px");
+  sc.style.setProperty("--lead-w", g.leadW + "px");
+  document.querySelectorAll("#ticks [data-i]").forEach(el => {
+    const p = g.at(+el.dataset.i);
+    el.style.left = (el.classList.contains("tick") ? p.tick : el.classList.contains("lead") ? p.lead : p.mid) + "px";
+  });
+}
+function renderTuner() {
+  const i = order.indexOf(current), s = D.stations[current];
+  $("#needle").style.left = tunerGeo().at(i).tick + "px";
+  document.querySelectorAll("#ticks .tick, #ticks .lab, #ticks .num").forEach(t => t.classList.toggle("on", t.dataset.k === current));
+  const sc = $("#scale");
+  sc.setAttribute("aria-valuenow", i + 1);
+  sc.setAttribute("aria-valuetext", `${s.name}: co druga piosenka to jedna z ${fmt(s.rotation["50"])} najczęściej granych`);
+  $("#prev").disabled = i === 0; $("#next").disabled = i === order.length - 1;
+}
+
+function goCheck(k) { select(k); $("#check").scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth" }); }
+
+// katalog główny strony, ustalony raz przy starcie (zanim replaceState zmieni adres)
+const SITE_ROOT = new URL(".", document.baseURI).href;
+function shareUrl() { return new URL(pagePath(current) + (hours !== "8-16" ? `?godziny=${hours}` : ""), SITE_ROOT).href; }
+function syncUrl() { try { history.replaceState(null, "", shareUrl()); } catch {} }
+
+/* ---------- samoczynne strojenie: tylko strona główna, do pierwszej interakcji ---------- */
+const AUTO_MS = 8000;
+let autoTimer = null, autoDir = -1;
+function startAutoTune() {
+  if (window.DEFAULT_STATION || params.get("stacja") || reduceMotion()) return;
+  const lcd = $(".lcd"), radio = $(".radio");
+  lcd.setAttribute("aria-live", "off");
+  autoTimer = setInterval(() => {
+    const r = radio.getBoundingClientRect();
+    if (document.hidden || r.bottom < 0 || r.top > innerHeight) return; // radio poza ekranem albo karta w tle: pauza
+    let i = order.indexOf(current) + autoDir;
+    if (i < 0 || i >= order.length) { autoDir = -autoDir; i = order.indexOf(current) + autoDir; }
+    lcd.classList.remove("tuning"); void lcd.offsetWidth; lcd.classList.add("tuning");
+    select(order[i], true);
+  }, AUTO_MS);
+  // Zatrzymuje się przy pierwszym ruchu czytelnika, także przy przewijaniu kółkiem: inaczej tekst pod radiem
+  // zmieniałby się w połowie czytania.
+  const EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"];
+  const stop = () => {
+    clearInterval(autoTimer); autoTimer = null;
+    lcd.setAttribute("aria-live", "polite");
+    EVENTS.forEach(ev => removeEventListener(ev, stop, true));
+    removeEventListener("scroll", onScroll);
+  };
+  const onScroll = () => { if (scrollY > 120) stop(); };
+  EVENTS.forEach(ev => addEventListener(ev, stop, { capture: true, passive: true }));
+  addEventListener("scroll", onScroll, { passive: true });
+}
+
+function select(k, first) {
+  current = k;
+  $("#station").value = k;
+  document.querySelectorAll("#rank tbody tr").forEach(r => r.classList.toggle("sel", r.dataset.k === k));
+  if (!first) syncUrl();
+  renderTuner(); renderLcd(); renderVerdict(); renderContrast(); renderCheck(); renderLive(); renderSongs(); renderXmas(); renderSwitch(); renderPolish();
+  clampAll();
+}
+
+/* ---------- części niezależne od wybranej stacji ---------- */
+function renderStatic() {
+  const W = D.stations[byRot[0]];
+  const lastToday = Object.values((D.today && D.today.stations) || {}).map(x => x.last).sort().pop();
+  $("#updated").textContent = lastToday ? `Dzisiejsze dane do ${lastToday}.` : "";
+  const wGap = median(W.top.slice(0, 10).map(t => t.median_gap_h));
+  $("#fair-1").innerHTML = `${esc(W.name)}, ${esc(D.stations[byRot[1]].name)} i ${esc(D.stations[byRot[2]].name)} grają tak celowo. To stacje z hitami: zakładają, że włączasz radio na chwilę i chcesz usłyszeć piosenki, które już znasz. Dlatego w kółko puszczają kilkadziesiąt tytułów. W ${esc(W.loc)} dziesięć największych hitów wraca zwykle co ${gapText(wGap)}.`;
+  renderContrast();
+  renderRank(); renderNational();
+  $("#src").textContent = `Korzystamy z archiwum playlist serwisu odsluchane.eu: od ${dayName(D.period.from)} do ${dayName(D.period.to)} oraz z dzisiejszego dnia. Ostatnie przeliczenie: ${dayName(D.generated.slice(0, 10))}, godz. ${D.generated.slice(11, 16)}.`;
+}
+
+/* ---------- „Czy to źle?”: stacje według liczby różnych utworów ---------- */
+let contrastOpen = false;
+function renderContrast() {
+  const byUnique = Object.keys(D.stations).sort((a, b) => D.stations[b].unique - D.stations[a].unique), n = byUnique.length;
+  // numer miejsca przed nazwą pokazuje, że między wierszami są przerwy (zamiast osobnych wierszy „…”)
+  const row = i => { const k = byUnique[i]; return `<div${k === current ? ' class="cur"' : ""}><span><i>${i + 1}.</i>${esc(D.stations[k].name)}</span><span>${piosenki(D.stations[k].unique)}</span></div>`; };
+  // skrót: dwie stacje z największą i dwie z najmniejszą liczbą piosenek oraz wybrana stacja – najwyżej 5 wierszy
+  const short = [...new Set([0, 1, byUnique.indexOf(current), n - 2, n - 1])].sort((a, b) => a - b);
+  const idx = contrastOpen ? byUnique.map((_, i) => i) : short;
+  $("#contrast").innerHTML = idx.map(row).join("") +
+    `<button class="more-btn" data-open="${contrastOpen ? 0 : 1}">${contrastOpen ? "Zwiń listę" : `Pokaż wszystkie ${n} stacji`}</button>`;
+}
+
+/* ---------- wyświetlacz ---------- */
+const mq = t => `<span class="mq">${esc(t)}</span>`;
+function renderLcd() {
+  const s = D.stations[current], t = D.today && D.today.stations[current];
+  const l2 = $("#lcd2");
+  $("#lcd1").innerHTML = mq(s.name);
+  if (!t) { l2.className = "l2"; l2.innerHTML = `<span class="t">${mq("brak danych")}</span>`; $("#lcd3").innerHTML = ""; fitLcd(); return; }
+  const r = t.repeated;
+  if (r.length && r[0].plays >= 2) {
+    const lcdTitle = r[0].title.replace(/\s*[\(\[][^\)\]]*[\)\]]/g, "").trim() || r[0].title; // bez „(Radio Edit)”, „[From …]”
+    const tl = lcdTitle.length;
+    l2.className = "l2" + (tl > 26 ? " xlong" : tl > 16 ? " long" : "");
+    l2.innerHTML = `<span class="t">${mq(`„${lcdTitle}”`)}</span><span class="c">${r[0].plays}×<span class="d"> dziś</span></span>`;
+    $("#lcd3").innerHTML = mq(`${r[0].artist}, ostatnio leciało o ${hhmm(r[0].last_ts)}`);
+    $(".lcd").setAttribute("aria-label", `${s.name}: „${r[0].title}” (${r[0].artist}) poleciało dziś już ${razy(r[0].plays)}, ostatnio o ${hhmm(r[0].last_ts)}.`);
+  } else {
+    l2.className = "l2"; l2.innerHTML = `<span class="t">${mq("dziś bez powtórek")}</span>`;
+    $("#lcd3").innerHTML = mq(`żadna piosenka nie leciała dwa razy, stan na ${t.last}`);
+    $(".lcd").setAttribute("aria-label", `${s.name}: do ${t.last} żadna piosenka nie poleciała dziś dwa razy.`);
+  }
+  fitLcd();
+}
+// linia, która nie mieści się na wyświetlaczu, przewija się w bok zamiast ucinać
+function fitLcd() {
+  requestAnimationFrame(() => {
+    document.querySelectorAll("#lcd1, #lcd2 .t, #lcd3").forEach(box => {
+      const inner = box.querySelector(".mq");
+      const line = box.classList.contains("t") ? box.parentElement : box; // tytuł dzieli wiersz z licznikiem „12× dziś”
+      box.classList.remove("scrolling");
+      line.style.fontSize = "";
+      if (!inner) return;
+      inner.style.removeProperty("--shift"); inner.style.animationDuration = "";
+      let over = box.scrollWidth - box.clientWidth;
+      if (over > 0 && over <= box.clientWidth * 0.1) {
+        // brakuje odrobiny miejsca: lekko zmniejszamy pismo, zamiast ucinać literę albo przewijać o parę pikseli
+        const fs = parseFloat(getComputedStyle(line).fontSize);
+        line.style.fontSize = `${Math.floor(fs * line.clientWidth / (line.clientWidth + over + 2) * 10) / 10}px`;
+        over = box.scrollWidth - box.clientWidth;
+      }
+      if (over > 0) {
+        box.classList.add("scrolling");
+        inner.style.setProperty("--shift", `-${over + 6}px`);
+        inner.style.animationDuration = `${Math.max(4, over / 55 + 3).toFixed(1)}s`;
+      }
+    });
+  });
+}
+addEventListener("resize", () => { clearTimeout(fitLcd.t); fitLcd.t = setTimeout(fitLcd, 150); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLcd);
+
+/* ---------- werdykt ---------- */
+function renderVerdict() {
+  const s = D.stations[current], N = s.rotation["50"];
+  const most = D.stations[order[0]], least = D.stations[byRot[0]];
+  // Stacje grają różną ilość muzyki (od 135 do prawie 400 piosenek na dobę), więc porównujemy je
+  // liczbą różnych piosenek na 1000 zagranych, a nie samą liczbą różnych piosenek.
+  const ps = byRot.map(k => D.stations[k].per1000).sort((a, b) => a - b), mid = ps[Math.floor(ps.length / 2)], p = s.per1000;
+  const ratio = r => r < 1.95 ? `${r.toFixed(1).replace(".", ",")} raza` : r - Math.floor(r) >= 0.2 ? `ponad ${Math.floor(r)} razy` : `${Math.floor(r)} razy`;
+  const cmp = `Na każde 1000 piosenek, które tu lecą, przypada ${fmt(p)} różnych` +
+    (p < mid / 1.3 ? `: ${ratio(mid / p)} mniej niż w typowej stacji.` : p > mid * 1.3 ? `: ${ratio(p / mid)} więcej niż w typowej stacji.` : `, mniej więcej tyle, ile w typowej stacji.`);
+  const h = s.head;
+  // nazwa stacji w haśle jest jednocześnie listą wyboru (pod spodem leży zwykły <select>)
+  const rest = h.pre.startsWith(s.name) ? h.pre.slice(s.name.length) : " " + h.pre;
+  const opts = byName.map(k => `<option value="${k}"${k === current ? " selected" : ""}>${esc(D.stations[k].name)}</option>`).join("");
+  $("#verdict").innerHTML = `<span><span class="st-pick"><span class="st-name">${esc(s.name)}</span><i class="car" aria-hidden="true"></i><select id="station2" aria-label="Zmień stację">${opts}</select></span>${esc(rest)}<em>${esc(h.em)}</em>.</span> <span>${esc(h.second)}</span>`;
+  // pierwsze zdanie: przy stacjach z rotacją hitów „co druga piosenka” jest już w haśle, więc tu idzie inna obserwacja
+  const r24 = h.repeat24;
+  const lead = h.tier === "B"
+    ? `${r24 >= 55 ? "Ponad połowa" : r24 >= 45 ? "Mniej więcej połowa" : r24 + "%"} piosenek, które tu lecą, była już grana w ciągu poprzedniej doby.`
+    : `Co druga piosenka, którą tu usłyszysz, to jedna z ${fmt(N)} najczęściej granych.`;
+  $("#verdict-sub").innerHTML = `<b>${lead}</b> ${cmp}`;
+  const place = byRot.indexOf(current) + 1, H = s.repertoire_hours;
+  const perDay = Math.round(s.plays_per_day), musicH = Math.round(s.plays_per_day * s.song_min / 60);
+  const sm = Math.floor(s.song_min), ss = Math.round((s.song_min - sm) * 12) * 5; // sekundy co 5
+  const len = ss ? `${sm} min ${ss} s` : `${sm} min`;
+  $("#howto").textContent = `${rankSentence(place, byRot.length)} Gra około ${fmt(perDay)} piosenek na dobę, czyli mniej więcej ${fmt(musicH)} ${form(musicH, "godzinę", "godziny", "godzin")} muzyki.` +
+    (h.tier === "A" ? ` ${fmt(H)} ${form(H, "godzina", "godziny", "godzin")} wychodzi, gdy przyjąć, że piosenka trwa tu średnio ${len}: tyle mija nocą od jednej piosenki do następnej.` : "") +
+    ` Dane od ${dayName(D.period.from)} do ${dayName(D.period.to)}.`;
+  $("#sendbar-txt").textContent = `${s.name}: ${rozne(s.unique)} w miesiącu`;
+}
+
+/* ---------- kiedy słuchasz ---------- */
+// Przewidywanie: ostatnia emisja + typowy odstęp (mediana), z widełkami od 1. do 3. kwartyla odstępów.
+// Tylko dla utworów w regularnej rotacji: odstęp do 8 godzin i mały rozrzut.
+function predictions(s) {
+  const h = 3600000;
+  return (s.next || []).filter(x => x.gap_h <= 8 && (x.gap_q3 - x.gap_q1) <= x.gap_h * 0.9).map(x => {
+    const last = parseTs(x.last_ts);
+    return { ...x, at: new Date(last.getTime() + x.gap_h * h), lo: new Date(last.getTime() + x.gap_q1 * h), hi: new Date(last.getTime() + x.gap_q3 * h) };
+  });
+}
+function renderCheck() {
+  document.querySelectorAll("#hours button").forEach(b => b.setAttribute("aria-pressed", b.dataset.h === hours));
+  const s = D.stations[current], p = s.presets[hours];
+  const [h0, h1] = hours.split("-").map(Number);
+  const who = `Słuchając ${esc(nb(s.gen))} ${nb(`od ${h0} do ${h1}`)}`;
+  if (!p) { $("#res-big").textContent = "Za mało danych dla tych godzin."; $("#facts").innerHTML = ""; $("#check-fig").innerHTML = ""; return; }
+  const r = p.avg_repeated_songs;
+  $("#res-big").innerHTML =
+    r >= 1.5 ? `${who}, każdego dnia usłyszysz <strong>${piosenkiAcc(Math.round(r))}</strong> więcej niż raz.`
+    : r >= 0.5 ? `${who}, zwykle jedną piosenkę dziennie usłyszysz dwa razy.`
+    : `${who}, rzadko usłyszysz tę samą piosenkę dwa razy.`;
+  const n3 = Math.round(p.pct_days_with_3plus * p.days / 100), n2 = Math.round(p.pct_days_with_2plus * p.days / 100);
+  const daysLine =
+    p.max_same >= 3 ? `${n3 === p.days ? `<b>Każdego z ${p.days} dni roboczych</b>` : `W <b>${n3} z ${p.days} dni roboczych</b>`} któraś piosenka leciała w tych godzinach co najmniej 3 razy. Rekord: ${razy(p.max_same)} jednego dnia.`
+    : n2 === p.days ? `<b>Każdego z ${p.days} dni roboczych</b> któraś piosenka poleciała w tych godzinach dwa razy.`
+    : n2 > 0 ? `W <b>${n2} z ${p.days} dni roboczych</b> któraś piosenka poleciała w tych godzinach dwa razy.`
+    : `Przez ${p.days} dni roboczych w tych godzinach <b>żadna piosenka się nie powtórzyła</b>.`;
+
+  $("#facts").innerHTML = [
+    `<li>${daysLine}</li>`,
+    `<li class="src"><a id="verify" target="_blank" rel="noopener"></a></li>`,
+  ].join("");
+
+  // liczba na marginesie: najczęściej grany utwór w tych godzinach
+  $("#check-fig").innerHTML = `<b>${fmt(p.month_top.plays)}×</b><span>Tyle razy przez ostatnie 30 dni poleciało w tych godzinach „${esc(p.month_top.title)}” (${esc(p.month_top.artist)}). Żadna piosenka nie leciała wtedy częściej.</span>`;
+  const day = lastWorkday(D.period.to), vh1 = Math.min(h1, h0 + 8);
+  $("#verify").href = archiveUrl(s, day, h0, vh1);
+  $("#verify").textContent = `Sprawdź sam: playlista z ${dayName(day)}, ${h0}:00–${vh1}:00`;
+}
+
+/* ---------- dziś ---------- */
+const DAY_NAMES = ["Dziś", "Wczoraj", "Przedwczoraj", "3 dni temu"];
+function renderLive() {
+  const s = D.stations[current];
+  // dane z czterech dni: dziś (niepełne) i trzy poprzednie doby; starszy plik danych ma tylko „dziś”
+  const days = D.recent || (D.today ? [D.today] : []);
+  if (dayIdx >= days.length) dayIdx = 0;
+  const day = days[dayIdx], t = day && day.stations[current], isToday = dayIdx === 0;
+  $("#live").hidden = !days.length;
+  if (!days.length) return;
+  // słowo „Dziś” w tezie jest listą wyboru dnia (pod spodem zwykły <select>)
+  const picker = `<span class="st-pick"><span class="st-name">${DAY_NAMES[dayIdx]}</span><i class="car" aria-hidden="true"></i><select id="day" aria-label="Zmień dzień">` +
+    days.map((d, i) => `<option value="${i}"${i === dayIdx ? " selected" : ""}>${DAY_NAMES[i]} (${dayName(d.date)})</option>`).join("") + `</select></span>`;
+  const r = t ? t.repeated.slice(0, 5) : [];
+  $("#live-title").innerHTML =
+    !t ? `${picker} w ${esc(nb(s.loc))}: brak danych z tego dnia.`
+    : r.length ? `${picker} „${esc(r[0].title)}” poleciało w ${esc(nb(s.loc))} ${isToday ? "już " : ""}<strong>${razy(r[0].plays)}</strong>.`
+    : `${picker} w ${esc(nb(s.loc))} żadna piosenka ${isToday ? "jeszcze " : ""}się nie powtórzyła.`;
+  $("#live-fig").innerHTML = !t ? "" : isToday
+    ? `<b>${fmt(t.plays)}</b><span>${form(t.plays, "piosenka", "piosenki", "piosenek")} od północy, dane do ${t.last}</span>`
+    : `<b>${fmt(t.plays)}</b><span>${form(t.plays, "piosenka", "piosenki", "piosenek")} przez całą dobę, ${dayName(day.date)}</span>`;
+  $("#live-lede").textContent = r.length ? `Każda czerwona kreska to moment, w którym piosenka poleciała. Pokazujemy te, które ${isToday ? "dziś" : "tego dnia"} leciały więcej niż raz.` : "";
+  if (!r.length) { $("#strips").innerHTML = ""; return; }
+  const lastMin = toMin(t.last);
+  // przewidywana następna emisja: dla każdego paska osobno, tylko dla trwającego dnia
+  const dataEnd = parseTs(t.last_ts), preds = {};
+  if (isToday) predictions(s).forEach(x => { preds[x.title + "|" + x.artist] = x; });
+  const sameDay = d => d.toDateString() === dataEnd.toDateString();
+  const mins = d => d.getHours() * 60 + d.getMinutes();
+  let anyNext = false;
+  $("#strips").innerHTML = r.map(x => {
+    const p = preds[x.title + "|" + x.artist];
+    let nx = "", when = "";
+    if (p && p.hi > dataEnd && sameDay(p.lo)) {
+      // pasmo zaczyna się najwcześniej tam, gdzie kończą się dane; widełki wychodzące poza północ ucinamy na 24:00
+      const a = Math.max(lastMin, mins(p.lo)), b = sameDay(p.hi) ? mins(p.hi) : 1440;
+      if (b > a) {
+        nx = `<span class="next" style="left:${(a / 1440) * 100}%;width:${((b - a) / 1440) * 100}%"></span>`;
+        when = p.at > dataEnd ? (sameDay(p.at) ? `, kolejny raz ok. ${fmtTime(roundTo5(p.at))}` : "") : ", kolejny raz lada chwila";
+        anyNext = true;
+      }
+    }
+    return `<div class="strip"><div class="lbl"><span>„${esc(x.title)}” <span class="muted" style="font-weight:400">${esc(x.artist)}</span></span><span class="num">${razy(x.plays)}, ostatnio o ${hhmm(x.last_ts)}${when}</span></div>
+      <div class="track">${x.times.map(tm => `<span class="tick" style="left:${(toMin(tm) / 1440) * 100}%" data-t="${tm}"></span>`).join("")}${nx}
+        ${isToday ? `<span class="now" style="left:${(lastMin / 1440) * 100}%"></span>` : ""}</div></div>`;
+  }).join("") + `<div class="axis24">${[0, 3, 6, 9, 12, 15, 18, 21, 24].map(h => `<span>${h}:00</span>`).join("")}</div>
+    <div class="legend"><span><i></i>piosenka poleciała</span>${isToday ? `<span><i class="d"></i>dane do ${t.last}</span>` : ""}${anyNext ? `<span><i class="n"></i>tu powinna polecieć znowu</span>` : ""}</div>` +
+    (anyNext ? `<p class="cap">Różowe pola to szacunek${s.pred_acc ? `. W ostatnim tygodniu myliliśmy się tu zwykle o ${s.pred_acc.err_min} min` : ""}.</p>` : "");
+  document.querySelectorAll("#strips .next").forEach(el => bindTip(el, "Tu piosenka powinna polecieć znowu. Liczymy od ostatniego razu i dodajemy jej typową przerwę."));
+  document.querySelectorAll("#strips .tick").forEach(el => bindTip(el, `Poleciała o ${el.dataset.t}`));
+}
+
+/* ---------- długie tabele i listy: 5 wierszy, reszta po kliknięciu ---------- */
+const CLAMP = [["#songs", "tbody tr"], ["#xmas-table", "tbody tr"], ["#switch-list", "button"], ["#pl-list", "button"], ["#rank", "tbody tr"], ["#nat", "li"]];
+const openRows = new Set(); // które tabele użytkownik rozwinął (pamiętane przy zmianie stacji)
+function clampRows(box, sel) {
+  if (!box) return;
+  const rows = [...box.querySelectorAll(sel)], host = box.closest(".scroll") || box;
+  let btn = host.nextElementSibling && host.nextElementSibling.classList.contains("more-rows") ? host.nextElementSibling : null;
+  if (rows.length <= 5) { if (btn) btn.remove(); return; }
+  const open = openRows.has(box.id);
+  rows.forEach((r, i) => { r.hidden = !open && i >= 5 && !r.classList.contains("sel"); });
+  if (!btn) {
+    btn = document.createElement("button"); btn.className = "more-rows"; host.after(btn);
+    btn.addEventListener("click", () => { openRows.has(box.id) ? openRows.delete(box.id) : openRows.add(box.id); clampRows(box, sel); });
+  }
+  btn.textContent = open ? "Zwiń" : `Pokaż wszystkie ${rows.length}`;
+  btn.setAttribute("aria-expanded", open);
+}
+function clampAll() { CLAMP.forEach(([id, sel]) => clampRows($(id), sel)); }
+
+/* ---------- najczęściej grane ---------- */
+function moveCell(x) {
+  if (x.prev == null) return { html: "", txt: "" };
+  const d = x.plays - x.prev, before = win === "24h" ? "Dobę wcześniej" : "Tydzień wcześniej";
+  const tipTxt = `${before}: ${razy(x.prev)}` + (x.prev_pos ? `, ${x.prev_pos}. miejsce` : "");
+  const txt = x.new ? "nowość" : d > 0 ? `▲ ${d}` : d < 0 ? `▼ ${-d}` : "=";
+  const cls = x.new ? "new" : d === 0 ? "eq" : "";
+  return { html: `<span class="${cls}" title="${esc(tipTxt)}">${txt}</span>`, txt };
+}
+function renderSongs() {
+  const s = D.stations[current], list = (s.ranks || {})[win] || [];
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.w === win));
+  const top = list[0], hasMove = !!top && top.prev != null;
+  const span = { "24h": "W ostatnią dobę", "7d": "Przez 7 dni", "30d": "Przez 30 dni" }[win];
+  $("#songs-title").innerHTML = top ? `${span} „${esc(top.title)}” poleciało w ${esc(nb(s.loc))} <strong>${razy(top.plays)}</strong>.` : "Brak danych z tego okresu.";
+  const vs = { "24h": "niż poprzedniej doby", "7d": "niż w poprzednich 7 dniach" }[win];
+  $("#songs-lede").textContent = `Najczęściej grane piosenki, stan na ${s.ranks_until.slice(8, 10)}.${s.ranks_until.slice(5, 7)}, godz. ${s.ranks_until.slice(11)}. ` +
+    (hasMove ? `„Zmiana” mówi, o ile razy więcej albo mniej piosenka leciała ${vs}. ` : "") + "„Wraca co” to typowa przerwa, po której leci znowu.";
+  $("#songs-fig").innerHTML = top && top.gap_h != null ? `<b>co ${gapText(top.gap_h)}</b><span>Tyle zwykle mija, zanim „${esc(top.title)}” poleci znowu.</span>` : "";
+  const max = Math.max(1, ...list.map(x => x.plays));
+  $("#songs").innerHTML = `<thead><tr><th>#</th><th>Piosenka</th><th>Ile razy</th>${hasMove ? `<th class="hide-sm">Zmiana</th>` : ""}<th>Wraca co</th></tr></thead><tbody>` +
+    list.map((x, i) => { const m = moveCell(x); return `<tr><td>${i + 1}</td><td><b>${esc(x.title)}</b> <span class="a">${esc(x.artist)}</span></td>
+      <td class="plays"><div class="bar"><i style="width:${(x.plays / max) * 75}%"></i><span style="left:${(x.plays / max) * 75}%">${x.plays}</span></div>${hasMove ? `<small class="mv-sm">${m.txt}</small>` : ""}</td>
+      ${hasMove ? `<td class="mvc hide-sm">${m.html}</td>` : ""}<td>${gapText(x.gap_h)}</td></tr>`; }).join("") + "</tbody>";
+}
+
+/* ---------- wszystkie stacje / polska ---------- */
+function renderRank() {
+  const max = Math.max(...byRot.map(k => D.stations[k].top10_share));
+  $("#rank").innerHTML = `<thead><tr><th>Stacja</th><th>Co druga piosenka to jedna z</th><th class="hide-sm">Tyle zajmuje 10 największych hitów</th><th>Powtórzonych piosenek dziennie <span style="white-space:nowrap">(8–16)</span></th><th class="hide-sm">Różnych piosenek w 30 dni</th></tr></thead><tbody>` +
+    byRot.map(k => { const s = D.stations[k]; return `<tr data-k="${k}" tabindex="0">
+      <td>${esc(s.name)}</td><td>${fmt(s.rotation["50"])}</td>
+      <td class="hide-sm" style="width:30%"><div class="bar"><i style="width:${(s.top10_share / max) * 78}%"></i><span style="left:${(s.top10_share / max) * 78}%">${fmt(s.top10_share)}%</span></div></td>
+      <td>${s.shift ? fmt(Math.round(s.shift.avg_repeated_songs)) : "–"}</td><td class="hide-sm">${fmt(s.unique)}</td></tr>`; }).join("") + "</tbody>";
+  $("#rank").querySelectorAll("tbody tr").forEach(tr => {
+    const s = D.stations[tr.dataset.k];
+    bindTip(tr, `<b>${esc(s.name)}</b><br>Przez 30 dni zagrała ${fmt(s.plays)} piosenek, licząc powtórki.<br>9 na 10 z nich to jedna z ${fmt(s.rotation["90"])} najczęściej granych.<br>Kliknij, żeby zobaczyć tę stację.`);
+    tr.addEventListener("click", () => goCheck(tr.dataset.k));
+    tr.addEventListener("keydown", e => { if (e.key === "Enter") tr.click(); });
+  });
+  document.querySelectorAll("#rank tbody tr").forEach(r => r.classList.toggle("sel", r.dataset.k === current));
+}
+function renderNational() {
+  $("#nat").innerHTML = D.national_top.slice(0, 15).map(x => {
+    const ent = Object.entries(x.by_station);
+    const st = ent.slice(0, 4).map(([k, v]) => `${esc(D.stations[k]?.name || k)} ${v}`).join(", ");
+    return `<li><div><span class="t">${esc(x.title)}</span> <span class="a">${esc(x.artist)}</span></div>
+      <div class="p">${fmt(x.plays)}<small>${fmt(Math.round(x.plays / D.period.days))} dziennie</small></div>
+      <div class="st">${st}${ent.length > 4 ? ` i ${ent.length - 4} ${form(ent.length - 4, "inna", "inne", "innych")}` : ""}</div></li>`;
+  }).join("");
+}
+
+/* ---------- jak często trafiamy z przewidywaniem ---------- */
+const pctText = v => v < 1 ? "<1%" : `${Math.round(v)}%`;
+const whenText = ts => `${dayName(ts.slice(0, 10))} o ${ts.slice(11, 16)}`;
+
+/* ---------- licznik świąteczny (tylko w sezonie) ---------- */
+function renderXmas() {
+  const x = D.xmas, s = D.stations[current];
+  $("#xmas").hidden = !x;
+  if (!x) return;
+  const lc = x.last_christmas, n = Object.keys(D.stations).length;
+  $("#xmas-title").innerHTML = lc.plays
+    ? `„Last Christmas” poleciało w tym sezonie już <strong>${razy(lc.plays)}</strong>. Pierwszy raz: ${esc(nb(D.stations[lc.first_station]?.name || lc.first_station))}, ${whenText(lc.first_ts)}.`
+    : `„Last Christmas” nie poleciało jeszcze w żadnej z ${n} stacji.`;
+  $("#xmas-fig").innerHTML = `<b>${fmt(x.total)}</b><span>Tyle razy leciały świąteczne piosenki we wszystkich ${n} stacjach od ${dayName(x.since)}.</span>`;
+  const mine = x.stations[current];
+  $("#xmas-lede").textContent = (mine
+    ? `W ${s.loc} świąteczne piosenki leciały już ${razy(mine.plays)}. Pierwsza: „${mine.first_title}”, ${whenText(mine.first_ts)}.`
+    : `W ${s.loc} nie leciała jeszcze żadna świąteczna piosenka.`) + ` Liczymy od ${dayName(x.since)}${x.since_is_data_start ? ", bo od tego dnia mamy dane" : ""}.`;
+  const played = Object.keys(x.stations).sort((a, b) => x.stations[a].first_ts.localeCompare(x.stations[b].first_ts));
+  $("#xmas-table").innerHTML = `<thead><tr><th>Stacja</th><th>Pierwsza świąteczna piosenka</th><th class="hide-sm">Kiedy</th><th>Ile razy do dziś</th><th class="hide-sm">W tym „Last Christmas”</th></tr></thead><tbody>` +
+    played.map(k => { const v = x.stations[k]; return `<tr${k === current ? ' class="sel"' : ""}><td>${esc(D.stations[k]?.name || k)}</td>
+      <td>„${esc(v.first_title)}” <span class="a">${esc(v.first_artist)}</span></td><td class="hide-sm" style="white-space:nowrap">${dayName(v.first_ts.slice(0, 10))}</td><td>${fmt(v.plays)}</td><td class="hide-sm">${fmt(lc.by_station[k] || 0)}</td></tr>`; }).join("") + "</tbody>";
+  const none = byName.filter(k => !x.stations[k]).map(k => D.stations[k].name);
+  $("#xmas-none").textContent = none.length ? `Jeszcze nic świątecznego: ${none.join(", ")}.` : "";
+}
+
+/* ---------- na co przełączyć: ile piosenek z tej stacji leci w innych ---------- */
+function barList(el, rows, html) {
+  el.innerHTML = rows.map(html).join("");
+  el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { select(b.dataset.k); scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" }); }));
+}
+function renderSwitch() {
+  const s = D.stations[current], list = (s.switch || []).slice().sort((a, b) => b.pct - a.pct);
+  $("#switch").hidden = !list.length;
+  if (!list.length) return;
+  const most = list[0], least = list[list.length - 1], M = D.stations[most.k], L = D.stations[least.k];
+  // biernik nazw żeńskich („przełączenie na Trójkę”); pozostałe nazwy brzmią tak samo jak w mianowniku
+  const ACC = { trojka: "Trójkę", jedynka: "Jedynkę", eska_rock: "Eskę Rock" };
+  const zGen = `${/^[zsźśż][^aeiouyąęó]/i.test(s.gen) ? "ze" : "z"} ${esc(nb(s.gen))}`;
+  $("#switch-title").innerHTML = most.pct >= 40
+    ? `Przełączenie na ${esc(nb(ACC[most.k] || M.name))} niewiele zmieni: <strong>${pctText(most.pct)}</strong> tego, co tam leci, znasz już ${zGen}.`
+    : most.pct >= 15
+    ? `Najbliżej jest ${esc(nb(M.name))}: <strong>${pctText(most.pct)}</strong> tego, co tam leci, znasz już ${zGen}.`
+    : `Tego, co ${s.head.pre.includes(" grają ") ? "grają" : "gra"} ${esc(nb(s.name))}, prawie nie ma w innych stacjach.`;
+  $("#switch-fig").innerHTML = most.pct >= 15
+    ? `<b>${pctText(least.pct)}</b><span>Tyle znajomych piosenek usłyszysz w ${esc(L.loc)}. Tam jest ich najmniej.</span>`
+    : `<b>${pctText(most.pct)}</b><span>Tyle znajomych piosenek usłyszysz w ${esc(M.loc)}. Tam jest ich najwięcej.</span>`;
+  $("#switch-lede").textContent = `Dla każdej stacji liczymy, jaka część tego, co tam leci, to piosenki grane w ${s.loc} co najmniej 4 razy przez 30 dni. Im krótszy pasek, tym więcej nowego usłyszysz. Kliknij stację, żeby ją zobaczyć.`;
+  const max = Math.max(1, most.pct);
+  barList($("#switch-list"), list, d => `<button data-k="${d.k}"><span class="nm">${esc(D.stations[d.k].name)}</span><span class="tr"><i style="width:${(d.pct / max) * 100}%"></i></span><span class="v">${pctText(d.pct)}</span></button>`);
+}
+
+/* ---------- polskie piosenki w dzień i w nocy (szacunek) ---------- */
+function renderPolish() {
+  const s = D.stations[current], p = s.polish;
+  $("#polish").hidden = !p || p.day == null || p.night == null;
+  if ($("#polish").hidden) return;
+  const diff = p.night - p.day;
+  $("#pl-title").innerHTML = Math.abs(diff) >= 8
+    ? `W ${esc(nb(s.loc))} polskie piosenki to około <strong>${p.day}%</strong> tego, co leci w dzień, i <strong>${p.night}%</strong> tego, co leci w nocy.`
+    : `W ${esc(nb(s.loc))} polskie piosenki to około <strong>${p.all}%</strong> tego, co leci. W dzień i w nocy mniej więcej tyle samo.`;
+  const ratio = p.day ? p.night / p.day : 0;
+  $("#pl-fig").innerHTML = ratio >= 1.3
+    ? `<b>${ratio.toFixed(1).replace(".", ",")}×</b><span>Tyle razy częściej polska piosenka leci tu w nocy niż w dzień.</span>` : "";
+  $("#pl-lede").textContent = "Poniżej wszystkie stacje, od tej, w której nocą polskich piosenek przybywa najbardziej. Kliknij stację, żeby ją zobaczyć.";
+  const rows = Object.keys(D.stations).filter(k => D.stations[k].polish && D.stations[k].polish.day != null && D.stations[k].polish.night != null)
+    .map(k => ({ k, ...D.stations[k].polish })).sort((a, b) => (b.night - b.day) - (a.night - a.day));
+  barList($("#pl-list"), rows, d => `<button data-k="${d.k}" class="${d.k === current ? "sel" : ""}"><span class="nm">${esc(D.stations[d.k].name)}</span><span class="tr">
+    <span class="bl"><i class="d" style="width:${d.day * 0.85}%"></i><em>${d.day}%</em></span><span class="bl"><i class="n" style="width:${d.night * 0.85}%"></i><em>${d.night}%</em></span></span></button>`);
+}
+
+/* ---------- wysyłanie: gotowy obrazek stacji + link do jej strony ---------- */
+async function share() {
+  const s = D.stations[current], url = shareUrl();
+  const text = `${s.head.pre}${s.head.em}. ${s.head.second} Sprawdź swoje radio:`;
+  if (navigator.share) {
+    try {
+      const blob = await (await fetch(`og/${current}.png`)).blob();
+      const file = new File([blob], `zdarta-plyta-${current}.png`, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text, url });
+      else await navigator.share({ text, url });
+      return;
+    } catch (e) { if (e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); toast("Tekst z linkiem skopiowany. Wklej go w wiadomości."); }
+  catch { toast("Skopiuj adres z paska przeglądarki"); }
+}
+
+/* ---------- przełącznik motywu ----------
+   Każde kliknięcie odwraca to, co widać. Gdy wybrany motyw jest taki sam jak w systemie, nie zapisujemy go,
+   tylko wracamy do „auto”: strona znowu idzie za systemem. Przycisk pokazuje motyw, na który przełączy. */
+const THEMES = {
+  light: { lbl: "Jasny", name: "jasny", icon: '<circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1.1 1.1M11.9 11.9 13 13M3 13l1.1-1.1M11.9 4.1 13 3"/>' },
+  dark: { lbl: "Ciemny", name: "ciemny", icon: '<path d="M13.5 9.5A6 6 0 1 1 6.5 2.5a4.8 4.8 0 0 0 7 7z"/>' },
+};
+const sysDark = matchMedia("(prefers-color-scheme: dark)");
+const sysTheme = () => sysDark.matches ? "dark" : "light";
+const shownTheme = () => document.documentElement.dataset.theme || sysTheme();
+const otherTheme = () => shownTheme() === "dark" ? "light" : "dark";
+function showTheme() {
+  const b = $("#theme"), th = THEMES[otherTheme()];
+  b.querySelector("svg").innerHTML = th.icon;
+  b.querySelector("span").textContent = th.lbl;
+  b.setAttribute("aria-label", `Włącz motyw ${th.name}`);
+  b.title = `Włącz motyw ${th.name}`;
+}
+function toggleTheme() {
+  const t = otherTheme(), root = document.documentElement;
+  if (t === sysTheme()) { delete root.dataset.theme; try { localStorage.removeItem("theme"); } catch {} }
+  else { root.dataset.theme = t; try { localStorage.setItem("theme", t); } catch {} }
+  showTheme();
+}
+showTheme();
+$("#theme").addEventListener("click", toggleTheme);
+// „Puść od początku”: na górę strony, a hasło jeszcze raz się zacina
+$("#again").addEventListener("click", () => {
+  scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
+  $(".logo").focus({ preventScroll: true });
+  setTimeout(() => document.querySelectorAll(".claim .echo").forEach(e => { e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; }), reduceMotion() ? 0 : 500);
+});
+sysDark.addEventListener("change", showTheme); // system zmienił motyw (np. wieczorem): w trybie auto przycisk musi to wiedzieć
+
+init();
+</script>
+</body>
+</html>

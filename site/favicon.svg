@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<style>.d{fill:#1c1d21}.c{fill:#f7f7f5;stroke:#f7f7f5}.r{fill:#d6211c}@media (prefers-color-scheme:dark){.d{fill:#eceef1}.c{fill:#141519;stroke:#141519}.r{fill:#ff5048}}</style>
+<circle class="d" cx="16" cy="16" r="15.5"/>
+<path class="c" d="M19.82 6.54A10.2 10.2 0 1 1 9.17 8.42" style="fill:none" stroke-width="2.6" stroke-linecap="round"/>
+<path class="c" d="M11.63 6.21 11.05 10.50 7.30 6.34z" stroke-width="0"/>
+<circle class="r" cx="16" cy="16" r="4.6"/><circle class="c" cx="16" cy="16" r="1.3" stroke-width="0"/>
+</svg>

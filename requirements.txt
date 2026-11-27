@@ -1,0 +1,2 @@
+# Jedyna zależność poza biblioteką standardową: obrazki podglądu linków (analysis/build_pages.py).
+Pillow>=10.1
