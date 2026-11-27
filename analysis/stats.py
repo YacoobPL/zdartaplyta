@@ -471,14 +471,20 @@ def main():
             hit_times[st][i][sid].append(ts[11:16])
             hit_names[sid] = (artist, title)
             has_data[st].add(i)
+    # Od północy do 6:00 „dziś” to kilka piosenek: liczone w wyborze dawałoby „dzień więcej” temu, co akurat
+    # poleciało po północy. Wtedy wybieramy z trzech pełnych dób (dzisiejszy pasek i tak jest na stronie).
+    night = datetime.now().hour < 6
     for st, per_day in hit_times.items():
         if st not in stations:
             continue
-        tot = Counter()
-        for dd in per_day:
+        ranked = per_day[1:] if night else per_day
+        tot, tot_all = Counter(), Counter()
+        for i, dd in enumerate(per_day):
             for sid, tl in dd.items():
-                tot[sid] += len(tl)
-        sid = max(tot, key=lambda k: (sum(1 for dd in per_day if k in dd), tot[k]))
+                tot_all[sid] += len(tl)
+                if not night or i > 0:
+                    tot[sid] += len(tl)
+        sid = max(tot_all, key=lambda k: (sum(1 for dd in ranked if k in dd), tot[k], tot_all[k]))
         stations[st]["hit_days"] = {
             "artist": hit_names[sid][0], "title": hit_names[sid][1],
             "days": [{"date": recent[i]["date"], "times": per_day[i].get(sid, []) if i in has_data[st] else None}
