@@ -2,12 +2,12 @@
 
 USUWAMY (to wciąż ta sama piosenka, tylko inaczej opisana w playliście):
   - gości: „(Feat. X, Y)”, „[ft. X]”, „… Feat. X” na końcu tytułu – wykonawcy są w osobnym polu,
-  - skąd pochodzi: „[From GTA VI]”, „(From F1 The Movie)”, „(Z filmu …)”,
+  - skąd pochodzi: „[From GTA VI]”, „(GTA VI)”, „(From F1 The Movie)”, „(Z filmu …)”,
   - wersję wydawniczą: „(Radio Edit)”, „(Single Version)”, „(Album Version)”, „(Edit)”, „(Original Mix)”,
   - remastering: „(Remastered)”, „(2011 Remaster)”,
   - oznaczenia sklepowe: „(Explicit)”, „(Clean)”, „(Bonus Track)”, „(Official Audio)”.
 
-ZOSTAWIAMY (słychać, że to inne nagranie, albo to część tytułu):
+ZOSTAWIAMY w wyświetlanym tytule (choć przy liczeniu powtórek to ta sama piosenka, zob. songs.py):
   - remiksy, także nazwane: „(Robin Schulz Remix)”, „(Felix Jaehn Radio Edit)”,
   - „(Live)”, „(Acoustic)”, „(MTV Unplugged)”, „(Instrumental)”, „(Demo)”, „(Sped Up)”, covery,
   - wszystko inne w nawiasie, np. „Don't Forget (About Me)”.
@@ -22,6 +22,7 @@ NOISE = [re.compile(p, re.I) for p in (
     r"(?:^|.*\s)" + _FEAT_WORD,                                              # goście, także w środku dopisku
     r"^from\s.*(?:movie|film|album|soundtrack|gta|series|musical|picture|netflix|show|game)",
     r"^z filmu\s",
+    r"^gta\s?(?:v|vi|iv|6)$",                                             # „(GTA VI)” = z gry
     r"^(?:original\s)?(?:motion picture\s)?soundtrack$",
     r"^(?:original\s)?radio\s(?:edit|version|mix)$",
     r"^wersja radiowa$",

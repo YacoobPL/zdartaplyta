@@ -6,8 +6,11 @@
 /site/og/
 /site/sitemap.xml
 /site/robots.txt
+/site/404.html
 /site/*/
 /site/.*.tmp
+# czcionki strony nie są generowane: to przycięte kopie z assets/fonts (licencja OFL obok)
+!/site/fonts/
 
 # lokalne
 __pycache__/

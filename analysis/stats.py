@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sqlite3
 import statistics
 import sys
@@ -15,8 +14,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from titles import fix, fix_artist  # noqa: E402
 import extras  # noqa: E402
+import predict  # noqa: E402
+import songs as songs_mod  # noqa: E402
+import titles  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "data" / "radio.db"
@@ -117,10 +118,10 @@ def shift_stats(plays, songs, h0, h1):
     if not by_day:
         return None
     typical = statistics.median([len(v) for v in by_day.values()])
+    kept = sorted(d for d, ss in by_day.items() if len(ss) >= 0.7 * typical)  # wyraźnie niepełne dni pomijamy
     days = []
-    for ss in by_day.values():
-        if len(ss) < 0.7 * typical:  # wyraźnie niepełne dane z tego dnia — pomiń
-            continue
+    for d in kept:
+        ss = by_day[d]
         c = Counter(ss)
         days.append({
             "songs": len(ss), "unique": len(c),
@@ -130,6 +131,21 @@ def shift_stats(plays, songs, h0, h1):
     if not days:
         return None
     worst = Counter(x["top_song"] for x in days).most_common(1)[0][0]
+
+    # Dzień po dniu: ta sama osoba słucha w tych godzinach co dzień roboczy. Ile z tego, co leci dziś,
+    # leciało w tych godzinach w poprzedni dzień roboczy (po weekendzie: w piątek) i w 5 poprzednich,
+    # oraz ile piosenek leci w nich w każdy z 5 dni roboczych z rzędu. Luki w danych przerywają ciąg.
+    sets = {d: set(by_day[d]) for d in kept}
+    prev_day, prev_week, every = [], [], []
+    for i, d in enumerate(kept):
+        ss = by_day[d]
+        if i >= 1 and (d - kept[i - 1]).days <= 3:
+            prev_day.append(sum(s in sets[kept[i - 1]] for s in ss) / len(ss))
+        if i >= 5 and (d - kept[i - 5]).days <= 7:
+            wk = set().union(*(sets[x] for x in kept[i - 5:i]))
+            prev_week.append(sum(s in wk for s in ss) / len(ss))
+        if i >= 4 and (d - kept[i - 4]).days <= 6:
+            every.append(len(set.intersection(*(sets[x] for x in kept[i - 4:i + 1]))))
     month_cnt = Counter(s for t, s in plays if t.weekday() < 5 and h0 <= t.hour < h1)
     most_sid, most_n = month_cnt.most_common(1)[0]
     return {
@@ -143,6 +159,9 @@ def shift_stats(plays, songs, h0, h1):
         "pct_days_with_2plus": round(100 * sum(x["max_same"] >= 2 for x in days) / len(days)),
         "typical_offender": {"artist": songs[worst][0], "title": songs[worst][1]},
         "month_top": {"artist": songs[most_sid][0], "title": songs[most_sid][1], "plays": most_n},
+        "pct_known_prev_day": round(100 * statistics.mean(prev_day)) if prev_day else None,
+        "pct_known_week": round(100 * statistics.mean(prev_week)) if prev_week else None,
+        "songs_every_day": round(statistics.mean(every), 1) if every else None,
     }
 
 
@@ -151,30 +170,47 @@ def load(con, days):
     # tylko pełne doby: dzisiejszy, niepełny dzień nie wchodzi do statystyk 30-dniowych
     today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
     end = min(datetime.fromisoformat(mx).replace(hour=0, minute=0) + timedelta(days=1), today)
+    # Gdy archiwum się spóźnia, ostatnia doba w bazie bywa prawie pusta (np. 2 emisje o północy).
+    # Taka doba nie może być ostatnim dniem okresu: zaniżałaby średnie „na dobę”. Okres kończy się więc
+    # na ostatniej dobie, która ma co najmniej 80% typowej liczby emisji z ostatnich dwóch tygodni.
+    per_day = con.execute("SELECT substr(ts, 1, 10), count(*) FROM plays WHERE ts >= ? AND ts < ? GROUP BY 1",
+                          (ts_key(end - timedelta(days=15)), ts_key(end))).fetchall()
+    if per_day:
+        typical = statistics.median(n for _, n in per_day)
+        full = [d for d, n in per_day if n >= 0.8 * typical]
+        if full:
+            end = min(end, datetime.fromisoformat(max(full)) + timedelta(days=1))
     start = end - timedelta(days=days)
-    rows = con.execute(
-        "SELECT station, ts, song_id, artist, title FROM plays WHERE ts >= ? AND ts < ? ORDER BY station, ts",
-        (start.isoformat(sep=" "), end.isoformat(sep=" ")),
+    # w bazie czas ma postać „RRRR-MM-DD GG:MM”, więc granice porównujemy w tej samej postaci
+    # (z sekundami „… 00:00:00” emisja o 00:00 trafiałaby do poprzedniej doby)
+    s0, e0 = ts_key(start), ts_key(end)
+    raw = con.execute(
+        "SELECT station, ts, song_id, artist, title FROM plays WHERE ts >= ? ORDER BY station, ts", (s0,),
     ).fetchall()
-    today_rows = con.execute(
-        "SELECT station, ts, song_id, artist, title FROM plays WHERE ts >= ? ORDER BY station, ts",
-        (end.isoformat(sep=" "),),
-    ).fetchall()
-    rows = [(st, ts, sid, fix_artist(a), fix(t)) for st, ts, sid, a, t in rows]
-    today_rows = [(st, ts, sid, fix_artist(a), fix(t)) for st, ts, sid, a, t in today_rows]
-    # Archiwum nadaje osobne id różnym zapisom tej samej piosenki („Mrozu / Kacperczyk” i „Mrozu & Kacperczyk”).
-    # Scalamy je, żeby nie liczyć jednej piosenki jako dwóch; wyświetlamy zapis najczęściej granego wariantu.
-    canon = extras.canonical_ids(rows + today_rows)
-    shown = {}
-    for _, _, sid, a, t in rows + today_rows:
-        if canon[sid] == sid:
-            shown.setdefault(sid, Counter())[(a, t)] += 1
-    shown = {sid: c.most_common(1)[0][0] for sid, c in shown.items()}
+    # porządkowanie zapisów i scalanie wariantów tej samej piosenki (zob. songs.py): jedno id, jeden zapis
+    merged = songs_mod.prepare(raw)
+    return start, end, [r for r in merged if r[1] < e0], [r for r in merged if r[1] >= e0]
 
-    def merged(rs):
-        return [(st, ts, canon[sid], *shown[canon[sid]]) for st, ts, sid, a, t in rs]
 
-    return start, end, merged(rows), merged(today_rows)
+CHECKED_WORDS = ROOT / "analysis" / "sprawdzone_slowa.txt"
+NEW_WORDS = ROOT / "data" / "nowe_slowa.txt"
+
+
+def write_new_words_report():
+    """Zapis zdaniowy polskich tytułów zamienia słowa na małe litery, poza nazwami własnymi z listy w titles.py.
+    Nowe imię czy miasto spoza listy dostałoby małą literę, więc wypisujemy słowa, których jeszcze nikt nie
+    sprawdził (nie ma ich w analysis/sprawdzone_slowa.txt), z przykładowym tytułem. Nazwy własne dopisz
+    do PROPER w titles.py, resztę do sprawdzone_slowa.txt."""
+    lines = CHECKED_WORDS.read_text(encoding="utf-8").splitlines() if CHECKED_WORDS.exists() else []
+    checked = {x.strip() for x in lines if x.strip() and not x.startswith("#")}
+    new = sorted((w, ex) for w, ex in titles.LOWERED.items() if w not in checked)
+    NEW_WORDS.parent.mkdir(parents=True, exist_ok=True)
+    NEW_WORDS.write_text(
+        "".join(f"{w}\t{ex}\n" for w, ex in new) if new else "", encoding="utf-8")
+
+
+def ts_key(t: datetime) -> str:
+    return t.isoformat(sep=" ", timespec="minutes")
 
 
 def median_or_none(xs):
@@ -283,7 +319,7 @@ def main():
         s = station_stats(plays, songs, days_present)
         s["name"], s["gen"], s["loc"] = GRAMMAR.get(st, (names.get(st, st),) * 3)
         s["src_id"] = src_ids.get(st)
-        s["head"] = headline(st, s, a.days)
+        s["head"] = headline(st, s, days_present)  # „N razy dziennie”: przez dni z danymi, jak plays_per_day
         s["days"] = days_present
         dc = Counter(t.date() for t, _ in plays)
         s["daily"] = [dc.get((start + timedelta(days=i)).date(), 0) for i in range(a.days)]
@@ -319,8 +355,17 @@ def main():
             ("30d", lambda t: start <= t < end, None),
         ):
             c = Counter(sid for t, sid in plays if cond(t))
+            # w ile dni okresu piosenka poleciała choć raz: 30 dni = doby kalendarzowe,
+            # 7 dni = kolejne 24 godziny liczone wstecz od ostatniego zapisu (tak jak sam ranking)
+            day_of = (lambda t: t.date()) if key == "30d" else (lambda t: int((latest - t) / timedelta(hours=24)))
+            on_days = defaultdict(set)
+            if key != "24h":
+                for t, sid in plays:
+                    if cond(t):
+                        on_days[sid].add(day_of(t))
             ranks[key] = [
-                {"artist": songs[sid][0], "title": songs[sid][1], "plays": n, "gap_h": med_gap(sid)}
+                {"artist": songs[sid][0], "title": songs[sid][1], "plays": n, "gap_h": med_gap(sid),
+                 "days": len(on_days[sid]) if key != "24h" else None}
                 for sid, n in c.most_common(20)
             ]
             if span is None:
@@ -338,39 +383,33 @@ def main():
         last_play = {}
         for t, sid in plays:
             last_play[sid] = t
+        # kiedy piosenka poleci znowu (zob. predict.py), liczone na chwilę ostatniego zapisu z tej stacji
         c7 = Counter(sid for t, sid in plays if t > latest - timedelta(days=7))
+        stamps = defaultdict(list)
+        for t, sid in plays:
+            stamps[sid].append(t.timestamp())
         nxt = []
-        for sid, n in c7.most_common(10):
-            g = med_gap(sid)
-            if g is None or g > 24 or n < 7:
-                continue  # tylko utwory w regularnej rotacji (min. raz dziennie)
-            gs = [(b - a).total_seconds() / 3600 for a, b in zip(times[sid], times[sid][1:])]
-            q1, q3 = sorted(gs)[len(gs) // 4], sorted(gs)[(3 * len(gs)) // 4]
+        for sid, n in c7.most_common():
+            if n < predict.MIN_PLAYS_7D:
+                break
+            p = predict.next_play(stamps[sid], latest.timestamp())
+            if not p:
+                continue
+            at, lo, hi = (ts_key(datetime.fromtimestamp(x)) for x in p)
             nxt.append({
                 "artist": songs[sid][0], "title": songs[sid][1],
-                "last_ts": last_play[sid].isoformat(sep=" ", timespec="minutes"),
-                "gap_h": g, "gap_q1": round(q1, 2), "gap_q3": round(q3, 2),
+                "last_ts": ts_key(last_play[sid]), "at": at, "lo": lo, "hi": hi, "gap_h": med_gap(sid),
             })
         stations[st]["next"] = nxt
         stations[st]["ranks_until"] = latest.isoformat(sep=" ", timespec="minutes")
 
-    # ranking ogólnopolski: suma emisji ze wszystkich stacji
-    # ten sam utwór bywa zapisany z różnym id (np. „A / B” i „A & B”), więc scalamy po znormalizowanym kluczu
-    def song_key(artist, title):
-        parts = re.split(r"\s*(?:/|&|,|\+|\bx\b|\bfeat\.?|\bft\.?|\boraz\b|\bi\b)\s*", artist.lower())
-        t = re.sub(r"\s*[\(\[].*?[\)\]]", "", title.lower()).strip()
-        return (t, frozenset(x.strip() for x in parts if x.strip()))
-    key_of, rep = {}, {}
-    for _, _, sid, art, tit in rows:
-        if sid not in key_of:
-            k = song_key(art, tit)
-            key_of[sid] = rep.setdefault(k, sid)
-    total_cnt = Counter(key_of[sid] for _, _, sid, _, _ in rows)
+    # ranking ogólnopolski: suma emisji ze wszystkich stacji (warianty zapisu są już scalone w load())
+    total_cnt = Counter(sid for _, _, sid, _, _ in rows)
     on_stations = defaultdict(set)
     per_song_station = defaultdict(Counter)
     for st, _, sid, _, _ in rows:
-        on_stations[key_of[sid]].add(st)
-        per_song_station[key_of[sid]][st] += 1
+        on_stations[sid].add(st)
+        per_song_station[sid][st] += 1
     national = [
         {
             "id": sid,
@@ -404,7 +443,9 @@ def main():
                 "repeated": [
                     {"artist": names_[sid][0], "title": names_[sid][1], "plays": n, "times": times_[sid],
                      "last_ts": last_ts[sid]}
-                    for sid, n in c.most_common(8) if n > 1
+                    # przy remisie wyżej ta, która poleciała później (świeższa w pamięci słuchacza)
+                    for sid, n in sorted(c.items(), key=lambda kv: (-kv[1], -int(last_ts[kv[0]][11:13] + last_ts[kv[0]][14:16])))[:8]
+                    if n > 1
                 ],
             }
         return res
@@ -412,15 +453,40 @@ def main():
     today = day_summary(today_rows)
     recent = [{"date": end.date().isoformat(), "stations": today}]
     for back in (1, 2, 3):
-        d0 = (end - timedelta(days=back)).isoformat(sep=" ")
-        d1 = (end - timedelta(days=back - 1)).isoformat(sep=" ")
+        d0, d1 = ts_key(end - timedelta(days=back)), ts_key(end - timedelta(days=back - 1))
         recent.append({
             "date": (end - timedelta(days=back)).date().isoformat(),
             "stations": day_summary([r for r in rows if d0 <= r[1] < d1]),
         })
 
+    # Ten sam hit dzień po dniu: piosenka, która w tych czterech dniach leciała w najwięcej z nich (przy remisie:
+    # częściej), i godziny jej zagrań w każdym dniu. Na stronie: cztery paski jeden pod drugim.
+    windows = [today_rows] + [
+        [r for r in rows if ts_key(end - timedelta(days=b)) <= r[1] < ts_key(end - timedelta(days=b - 1))] for b in (1, 2, 3)
+    ]
+    hit_times = defaultdict(lambda: [defaultdict(list) for _ in windows])
+    hit_names, has_data = {}, defaultdict(set)
+    for i, w in enumerate(windows):
+        for st, ts, sid, artist, title in w:
+            hit_times[st][i][sid].append(ts[11:16])
+            hit_names[sid] = (artist, title)
+            has_data[st].add(i)
+    for st, per_day in hit_times.items():
+        if st not in stations:
+            continue
+        tot = Counter()
+        for dd in per_day:
+            for sid, tl in dd.items():
+                tot[sid] += len(tl)
+        sid = max(tot, key=lambda k: (sum(1 for dd in per_day if k in dd), tot[k]))
+        stations[st]["hit_days"] = {
+            "artist": hit_names[sid][0], "title": hit_names[sid][1],
+            "days": [{"date": recent[i]["date"], "times": per_day[i].get(sid, []) if i in has_data[st] else None}
+                     for i in range(len(windows))],
+        }
+
     # dodatkowe zestawienia: wspólne piosenki między stacjami, polskie piosenki w dzień i w nocy, trafność przewidywań
-    sw, pl, acc = extras.switch(rows), extras.polish(rows), extras.prediction_accuracy(rows, end)
+    sw, pl, acc = extras.switch(rows), extras.polish(rows), predict.accuracy(rows + today_rows, end)
     for st in stations:
         stations[st]["switch"] = sw.get(st, [])
         stations[st]["polish"] = pl.get(st)
@@ -429,10 +495,13 @@ def main():
     season0 = extras.xmas_season_start(datetime.now())
     xmas = None
     if season0:
-        season_rows = [(st, ts, sid, fix_artist(ar), fix(ti)) for st, ts, sid, ar, ti in con.execute(
-            "SELECT station, ts, song_id, artist, title FROM plays WHERE ts >= ? ORDER BY ts", (season0.isoformat(sep=" "),))]
+        season_rows = songs_mod.prepare(con.execute(
+            "SELECT station, ts, song_id, artist, title FROM plays WHERE ts >= ?", (ts_key(season0),)).fetchall())
+        season_rows.sort(key=lambda r: r[1])
         data_start = con.execute("SELECT min(ts) FROM plays").fetchone()[0]
         xmas = extras.xmas(season_rows, datetime.now(), data_start)
+
+    write_new_words_report()
 
     out = {
         "generated": datetime.now().isoformat(timespec="minutes"),

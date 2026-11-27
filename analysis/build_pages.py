@@ -192,12 +192,14 @@ def page(template: str, slug: str | None, st: dict | None, site_url: str) -> str
     n = len(STATIONS) or 17
     if st:
         N = st["rotation"]["50"]
-        title = headline(st).rstrip(".") + " | Zdarta Płyta"
+        # <title> krótki (wyszukiwarka ucina po ok. 60 znakach); pełne hasło idzie do podglądu linku (og:title)
+        title = f"{st['name']}: co druga piosenka to jedna z {N} | Zdarta Płyta"
+        og_title = headline(st).rstrip(".")
         # opis ma być zrozumiały dla kogoś, kto widzi link pierwszy raz i nie zna serwisu
         desc = (f"{st['name']}: co druga piosenka to jedna z {N} najczęściej granych. "
                 f"Zdarta Płyta liczy, jak często {n} polskich stacji gra te same piosenki. Sprawdź swoje radio.")
     else:
-        title = "Zdarta Płyta: ile razy radio gra to samo"
+        title = og_title = "Zdarta Płyta: ile razy radio gra to samo"
         desc = (f"Sprawdź, ile różnych piosenek gra Twoja stacja i jak często leci to samo. "
                 f"{n} ogólnopolskich stacji, każda zagrana piosenka z ostatnich 30 dni, dane odświeżane co 15 minut.")
     abs_img = (site_url + img) if site_url else (depth_base + img)
@@ -206,7 +208,7 @@ def page(template: str, slug: str | None, st: dict | None, site_url: str) -> str
         f'<link rel="canonical" href="{site_url + page_path}">' if site_url else "",
         '<meta property="og:site_name" content="Zdarta Płyta">',
         '<meta property="og:locale" content="pl_PL">',
-        f'<meta property="og:title" content="{html.escape(title)}">',
+        f'<meta property="og:title" content="{html.escape(og_title)}">',
         f'<meta property="og:description" content="{html.escape(desc)}">',
         f'<meta property="og:image" content="{abs_img}">',
         '<meta property="og:image:width" content="1200">',
@@ -219,7 +221,54 @@ def page(template: str, slug: str | None, st: dict | None, site_url: str) -> str
     out = re.sub(r"<title>.*?</title>", lambda m: f"<title>{html.escape(title)}</title>", out, count=1, flags=re.S)
     if slug:
         out = out.replace("<!--BASE-->", f'<base href="../"><script>window.DEFAULT_STATION = "{slug}";</script>')
+        # Hasło stacji wpisane od razu w HTML: widzą je wyszukiwarki i czytniki bez JavaScriptu,
+        # a skrypt i tak podmienia je potem na wersję z listą wyboru stacji.
+        out = out.replace('<h2 id="verdict"></h2>', f'<h2 id="verdict">{html.escape(headline(st))}</h2>', 1)
     return out
+
+
+def page_404() -> str:
+    """Strona „nie ma takiej strony” (nginx: error_page 404). Adresy absolutne, bo może się pokazać pod dowolną ścieżką."""
+    links = "".join(f'<li><a href="/{k.replace("_", "-")}/">{html.escape(STATIONS[k]["name"])}</a></li>'
+                    for k in sorted(STATIONS, key=lambda k: STATIONS[k]["name"].lower()))
+    return f"""<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Nie ma takiej strony | Zdarta Płyta</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+@font-face {{ font-family: "Big Shoulders Display"; src: url("/fonts/BigShouldersDisplay.woff2") format("woff2"); font-weight: 500 900; font-display: swap; }}
+@font-face {{ font-family: "Schibsted Grotesk"; src: url("/fonts/SchibstedGrotesk.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }}
+:root {{ color-scheme: light dark; --bg: #f7f7f5; --ink: #1c1d21; --ink-2: #4f545c; --onair: #d6211c; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --bg: #141519; --ink: #eceef1; --ink-2: #b5bac2; --onair: #ff5048; }} }}
+body {{ margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 "Schibsted Grotesk", system-ui, sans-serif; }}
+.wrap {{ max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }}
+.logo {{ font: 900 30px/1 "Big Shoulders Display", system-ui, sans-serif; color: var(--ink); text-decoration: none; }}
+h1 {{ font: 900 clamp(44px, 9vw, 84px)/.95 "Big Shoulders Display", system-ui, sans-serif; margin: 40px 0 16px; }}
+h1 span {{ color: color-mix(in srgb, var(--ink) 35%, var(--bg)); }}
+p {{ color: var(--ink-2); max-width: 56ch; }}
+.btn {{ display: inline-block; margin: 8px 0 28px; padding: 12px 18px; background: var(--ink); color: var(--bg); font-weight: 700; text-decoration: none; }}
+ul {{ list-style: none; padding: 0; margin: 0; columns: 2 200px; }}
+li {{ padding: 4px 0; }}
+a {{ color: inherit; text-underline-offset: 3px; }}
+:focus-visible {{ outline: 2px solid var(--onair); outline-offset: 2px; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="logo" href="/">Zdarta Płyta</a>
+  <h1>Tej strony tu nie ma. <span>Nie ma. Nie ma.</span></h1>
+  <p>Adres jest błędny albo strona zniknęła. Za to piosenka, której szukasz, pewnie właśnie leci znowu w którejś stacji.</p>
+  <a class="btn" href="/">Sprawdź swoje radio</a>
+  <p>Albo przejdź od razu do stacji:</p>
+  <ul>{links}</ul>
+</div>
+</body>
+</html>
+"""
 
 
 STATIONS: dict = {}
@@ -248,10 +297,11 @@ def main():
         write_atomic(d / "index.html", page(template, k, STATIONS[k], site_url))
     # strona główna: tylko odśwież metadane (szablon zostaje ten sam)
     write_atomic(SITE / "index.html", page(template, None, None, site_url))
+    write_atomic(SITE / "404.html", page_404())
     # mapa strony dla wyszukiwarek: wymaga adresów absolutnych, więc tylko z --site-url
     if site_url:
         day = data["generated"][:10]
-        urls = [site_url] + [site_url + k.replace("_", "-") + "/" for k in sorted(STATIONS)]
+        urls = [site_url] + [site_url + k.replace("_", "-") + "/" for k in sorted(STATIONS)] + [site_url + "dla-mediow"]
         write_atomic(SITE / "sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n'
                      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                      + "".join(f"  <url><loc>{u}</loc><lastmod>{day}</lastmod></url>\n" for u in urls)

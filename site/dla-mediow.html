@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<title>Dla mediów | Zdarta Płyta</title>
+<meta name="description" content="Najważniejsze liczby o powtarzalności 17 ogólnopolskich stacji radiowych, opis metody i dane do pobrania (CSV). Do cytowania z podaniem źródła.">
+<meta property="og:title" content="Zdarta Płyta: dane dla mediów">
+<meta property="og:description" content="Najważniejsze liczby o powtarzalności 17 ogólnopolskich stacji radiowych, opis metody i dane do pobrania.">
+<meta property="og:image" content="/og/index.png">
+<meta property="og:locale" content="pl_PL">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/SchibstedGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/BigShouldersDisplay.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Big Shoulders Display"; src: url("/fonts/BigShouldersDisplay.woff2") format("woff2"); font-weight: 500 900; font-display: swap; }
+@font-face { font-family: "Schibsted Grotesk"; src: url("/fonts/SchibstedGrotesk.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+:root { color-scheme: light; --bg: #f7f7f5; --ink: #1c1d21; --ink-2: #4f545c; --ink-3: #646a73; --rule: #d9dbde; --faint: #e9eaec; --onair: #d6211c;
+  --display: "Big Shoulders Display", system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg: #141519; --ink: #eceef1; --ink-2: #b5bac2; --ink-3: #8c929c; --rule: #30333a; --faint: #23262b; --onair: #ff5048; } }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #141519; --ink: #eceef1; --ink-2: #b5bac2; --ink-3: #8c929c; --rule: #30333a; --faint: #23262b; --onair: #ff5048; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 "Schibsted Grotesk", system-ui, sans-serif; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 64px; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--onair); outline-offset: 2px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 3px solid var(--ink); }
+.logo { font: 900 30px/1 var(--display); text-decoration: none; }
+.top a:last-child { font-size: 15px; color: var(--ink-2); }
+h1, h2 { font-family: var(--display); font-weight: 900; line-height: 1; margin: 0; }
+h1 { font-size: clamp(48px, 8vw, 88px); margin: 36px 0 14px; }
+h2 { font-size: clamp(30px, 4.4vw, 44px); margin: 56px 0 14px; }
+.lede { font-size: 19px; color: var(--ink-2); max-width: 62ch; margin: 0; }
+.facts { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 40px; }
+.facts li { border-top: 2px solid var(--ink); padding: 12px 0 22px; }
+.facts b { display: block; font: 900 clamp(48px, 6vw, 68px)/.95 var(--display); font-variant-numeric: tabular-nums; }
+.facts span { display: block; margin-top: 8px; color: var(--ink-2); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th { font-weight: 500; color: var(--ink-3); text-align: right; padding: 8px; border-bottom: 2px solid var(--ink); vertical-align: bottom; }
+td { text-align: right; padding: 9px 8px; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; font-weight: 600; white-space: nowrap; }
+td.song { text-align: left; color: var(--ink-2); }
+.dl { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 0; }
+.dl button { border: 0; background: var(--ink); color: var(--bg); font: inherit; font-weight: 700; padding: 12px 18px; cursor: pointer; }
+.cap { font-size: 14px; color: var(--ink-3); max-width: 70ch; }
+ul.method { padding-left: 20px; max-width: 70ch; color: var(--ink-2); }
+ul.method li { margin: 6px 0; }
+.quote { border-left: 4px solid var(--onair); padding: 4px 0 4px 16px; max-width: 70ch; }
+footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="logo" href="/">Zdarta Płyta</a><a href="/">← sprawdź swoje radio</a></div>
+
+  <h1>Dla mediów</h1>
+  <p class="lede">Zdarta Płyta zapisuje każdą piosenkę zagraną w 17 ogólnopolskich stacjach radiowych i liczy, jak często wracają te same. Poniżej najważniejsze liczby, opis metody i dane do pobrania. Wszystko odświeża się samo, co 15 minut.</p>
+  <p class="cap" id="period"></p>
+
+  <h2>Najważniejsze liczby</h2>
+  <ul class="facts" id="facts"><li><span>Wczytuję dane…</span></li></ul>
+
+  <h2>Wszystkie stacje</h2>
+  <p class="cap">Od najbardziej powtarzalnej. „Połowa emisji” to najmniejsza liczba piosenek, które razem dają połowę wszystkich zagrań stacji w 30 dni.</p>
+  <div class="scroll"><table id="tbl"></table></div>
+
+  <h2>Dane do pobrania</h2>
+  <p class="cap">Pliki CSV otwierają się w Excelu i Arkuszach Google (kolumny rozdzielone średnikiem, przecinek dziesiętny, kodowanie UTF-8). Liczone z tych samych danych co strona, stan na chwilę pobrania.</p>
+  <div class="dl">
+    <button data-csv="stacje">Stacje (17 wierszy)</button>
+    <button data-csv="piosenki">Najczęściej grane w Polsce (30 dni)</button>
+    <button data-csv="swieta">Licznik świąteczny</button>
+  </div>
+
+  <h2>Jak cytować</h2>
+  <p class="quote">Źródło: Zdarta Płyta (zdartaplyta.pl), na podstawie archiwum playlist odsluchane.eu.</p>
+  <p class="cap">Liczby, wykresy i zrzuty ekranu ze strony można pokazywać i cytować z podaniem źródła. Prosimy o link do zdartaplyta.pl albo do strony konkretnej stacji (np. zdartaplyta.pl/rmf-fm/).</p>
+
+  <h2>Metoda w skrócie</h2>
+  <ul class="method">
+    <li>Źródło: publiczne archiwum playlist odsluchane.eu. Liczymy każde zagranie piosenki: zagrania, a nie minuty, i samą muzykę, bez rozmów, wiadomości i reklam.</li>
+    <li>Okres: ostatnie 30 pełnych dób. Stacje grają różną ilość muzyki (od ok. 135 do prawie 400 piosenek na dobę), dlatego do porównań używamy też liczby różnych piosenek na 1000 zagranych.</li>
+    <li>Ta sama piosenka zapisana w archiwum na różne sposoby (pisownia, „feat.”, remiksy, wersje koncertowe) liczy się jako jedna. Gdy archiwum zapisze ją dwa razy w ciągu 10 minut, liczymy ją raz.</li>
+    <li>Luki w archiwum (brakujące godziny) zaniżają nasze liczby, nigdy ich nie zawyżają. Stacje z dużą ilością audycji mówionych (Jedynka, Trójka, Radio 357) grają mniej piosenek na dobę.</li>
+    <li>Licznik świąteczny liczy od pierwszego dnia, z którego mamy dane. Co leciało wcześniej, tego nie wiemy.</li>
+    <li>Udział polskich piosenek to szacunek po tytule i wykonawcy, a nie pomiar. Nie nadaje się do oceny, czy stacja spełnia ustawowy wymóg.</li>
+    <li>Wszystkie definicje są na stronie głównej w części „Jak liczymy”, a cały kod jest jawny: <a href="https://github.com/YacoobPL/zdartaplyta" target="_blank" rel="noopener">github.com/YacoobPL/zdartaplyta</a>.</li>
+  </ul>
+
+  <h2>Kontakt</h2>
+  <p class="lede">Pytania, dodatkowe zestawienia, rozmowa: <a id="mail">napisz do autora</a>. Autor: Jakub Kaczorowski.</p>
+  <p class="cap">Zdarta Płyta to projekt niezależny, niepowiązany z żadną stacją radiową. Nie oceniamy gustu stacji i nie mówimy, czego słuchać. Stacje, które chcą skomentować wyniki albo zgłosić błąd, prosimy o kontakt: poprawki publikujemy.</p>
+
+  <footer>Zdarta Płyta · <a href="/">zdartaplyta.pl</a> · dane: archiwum odsluchane.eu</footer>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const fmt = n => n == null ? "–" : n.toLocaleString("pl-PL");
+const form = (n, one, few, many) => { n = Math.abs(Math.round(n)); const a = n % 10, b = n % 100; return n === 1 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const nb = t => t.replace(/ /g, " ");
+const dayName = iso => new Date(iso + "T12:00:00").toLocaleDateString("pl-PL", { day: "numeric", month: "long" });
+const MAIL = ["kontakt", "zdartaplyta.pl"].join("@");
+$("#mail").href = "mailto:" + MAIL;
+
+let D;
+async function init() {
+  D = await (await fetch("/data.json", { cache: "no-store" })).json();
+  const S = D.stations, keys = Object.keys(S);
+  const byRot = keys.slice().sort((a, b) => S[a].rotation["50"] - S[b].rotation["50"]);
+  const most = S[byRot[0]], least = S[byRot[byRot.length - 1]];
+  const mid = byRot.map(k => S[k].rotation["50"])[Math.floor(byRot.length / 2)];
+  $("#period").textContent = `Dane: ${dayName(D.period.from)} – ${dayName(D.period.to)} (${D.period.days} dni), ${keys.length} stacji. Ostatnie przeliczenie: ${dayName(D.generated.slice(0, 10))}, godz. ${D.generated.slice(11, 16)}.`;
+
+  const facts = [];
+  facts.push([fmt(most.rotation["50"]), `Z tylu piosenek składa się połowa tego, co gra ${esc(most.name)}, najbardziej powtarzalna z ${keys.length} stacji. W całym miesiącu zagrała ${fmt(most.unique)} różnych.`]);
+  facts.push([fmt(least.rotation["50"]), `Tyle tytułów daje połowę emisji w ${esc(least.loc)}, najmniej powtarzalnej stacji. Stacja ze środka zestawienia: ${fmt(mid)}.`]);
+  const work = keys.map(k => [k, S[k].presets && S[k].presets["8-16"]]).filter(x => x[1]).sort((a, b) => b[1].avg_repeated_songs - a[1].avg_repeated_songs)[0];
+  if (work) { const r = Math.round(work[1].avg_repeated_songs); facts.push([fmt(r), `Tyle piosenek każdego dnia roboczego usłyszysz więcej niż raz, słuchając ${esc(nb(S[work[0]].gen))} od 8 do 16. To najwięcej z ${keys.length} stacji.`]); }
+  const top = D.national_top && D.national_top[0];
+  if (top) facts.push([fmt(top.plays), `Tyle razy w ${D.period.days} dni zagrano „${esc(top.title)}” (${esc(top.artist)}), najczęściej graną piosenkę w Polsce. Leciała w ${top.stations} ${form(top.stations, "stacji", "stacjach", "stacjach")}.`]);
+  const x = D.xmas, lc = x && x.last_christmas;
+  if (lc && lc.plays) {
+    const early = x.since_is_data_start && (new Date(lc.first_ts.slice(0, 10)) - new Date(x.since)) / 86400000 < 2;
+    facts.push([fmt(lc.plays), `Tyle razy w tym sezonie poleciało „Last Christmas”. ${early ? "Najpóźniej" : "Pierwszy raz, odkąd zbieramy dane (od " + dayName(x.since) + ")"}: ${esc(S[lc.first_station]?.name || lc.first_station)}, ${dayName(lc.first_ts.slice(0, 10))}.`]);
+  }
+  $("#facts").innerHTML = facts.map(([b, t]) => `<li><b>${b}</b><span>${t}</span></li>`).join("");
+
+  $("#tbl").innerHTML = `<thead><tr><th>Stacja</th><th>Różne piosenki (30 dni)</th><th>Połowa emisji to</th><th>Piosenek na dobę</th><th>Leciało w poprzedniej dobie</th><th>Najczęściej grana</th><th>Razy dziennie</th></tr></thead><tbody>` +
+    byRot.map(k => { const s = S[k], t = s.top && s.top[0]; return `<tr><td>${esc(s.name)}</td><td>${fmt(s.unique)}</td><td>${fmt(s.rotation["50"])}</td><td>${fmt(Math.round(s.plays_per_day))}</td><td>${s.head ? s.head.repeat24 + "%" : "–"}</td>
+      <td class="song">${t ? `„${esc(t.title)}” ${esc(t.artist)}` : "–"}</td><td>${t && t.per_day != null ? fmt(t.per_day) : "–"}</td></tr>`; }).join("") + "</tbody>";
+
+  document.querySelectorAll("[data-csv]").forEach(b => b.addEventListener("click", () => csv(b.dataset.csv)));
+}
+
+/* CSV dla polskiego Excela: średnik, przecinek dziesiętny, znacznik UTF-8 na początku */
+function csv(kind) {
+  const S = D.stations, keys = Object.keys(S).sort((a, b) => S[a].rotation["50"] - S[b].rotation["50"]);
+  const num = v => v == null ? "" : String(v).replace(".", ",");
+  const cell = v => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  let rows;
+  if (kind === "stacje") {
+    rows = [["stacja", "rozne_piosenki_30_dni", "polowa_emisji_to_n_tytulow", "co_czwarta_emisja_to_n_tytulow", "emisji_lacznie", "piosenek_na_dobe", "rozne_na_1000_emisji",
+      "proc_emisji_granych_w_poprzedniej_dobie", "praca_8_16_piosenek_dziennie_wiecej_niz_raz", "polskie_proc_dzien_szacunek", "polskie_proc_noc_szacunek", "najczesciej_grana", "jej_wykonawca", "jej_emisje_30_dni"]]
+      .concat(keys.map(k => { const s = S[k], t = (s.top || [])[0] || {}, p = (s.presets || {})["8-16"] || {}, pl = s.polish || {};
+        return [s.name, s.unique, s.rotation["50"], s.rotation["25"], s.plays, num(s.plays_per_day), s.per1000, s.head?.repeat24, num(p.avg_repeated_songs), pl.day, pl.night, t.title, t.artist, t.plays]; }));
+  } else if (kind === "piosenki") {
+    rows = [["miejsce", "tytul", "wykonawca", "emisje_30_dni", "w_ilu_stacjach"].concat(keys.map(k => S[k].name))]
+      .concat((D.national_top || []).map((t, i) => [i + 1, t.title, t.artist, t.plays, t.stations].concat(keys.map(k => (t.by_station || {})[k] || 0))));
+  } else {
+    const x = D.xmas || { stations: {}, last_christmas: { by_station: {} } };
+    rows = [["stacja", "pierwsza_swiateczna_data", "pierwsza_swiateczna_tytul", "pierwsza_swiateczna_wykonawca", "swiateczne_emisje_w_sezonie", "w_tym_last_christmas", "liczymy_od"]]
+      .concat(Object.keys(x.stations).sort((a, b) => x.stations[a].first_ts.localeCompare(x.stations[b].first_ts)).map(k => { const v = x.stations[k];
+        return [S[k]?.name || k, v.first_ts, v.first_title, v.first_artist, v.plays, (x.last_christmas.by_station || {})[k] || 0, x.since]; }));
+  }
+  const text = "﻿" + rows.map(r => r.map(cell).join(";")).join("\r\n") + "\r\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+  a.download = `zdarta-plyta-${kind}-${D.generated.slice(0, 10)}.csv`;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+init().catch(() => { $("#facts").innerHTML = "<li><span>Nie udało się wczytać danych. Odśwież stronę.</span></li>"; });
+</script>
+</body>
+</html>

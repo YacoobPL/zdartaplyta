@@ -1,7 +1,8 @@
 """Dodatkowe zestawienia do strony: licznik świąteczny, wspólne piosenki między stacjami,
-polskie piosenki w dzień i w nocy (szacunek) oraz trafność przewidywań.
+polskie piosenki w dzień i w nocy (szacunek). Przewidywania są w predict.py.
 
-Każda funkcja dostaje listę emisji `rows`: (stacja, "RRRR-MM-DD GG:MM", id_utworu, wykonawca, tytuł).
+Każda funkcja dostaje listę emisji `rows`: (stacja, "RRRR-MM-DD GG:MM", id_utworu, wykonawca, tytuł)
+po `songs.prepare()`, czyli z jednym id na piosenkę (warianty zapisu, remiksy i wersje live są już scalone).
 """
 from __future__ import annotations
 
@@ -16,34 +17,6 @@ BRACKETS = re.compile(r"\s*[\(\[].*?[\)\]]")
 
 def artist_parts(artist: str) -> list[str]:
     return [x.strip() for x in SPLIT.split(artist.lower()) if x.strip()]
-
-
-def same_recording_key(artist: str, title: str):
-    """Ten sam utwór zapisany w archiwum na różne sposoby: „A / B”, „A & B”, „A, B”, „A Feat. B”, inna wielkość liter.
-
-    Dopisków w nawiasach NIE usuwamy: to, co po czyszczeniu tytułów zostało w nawiasie, odróżnia nagrania
-    („(Kream Remix)”, „(Live)”) albo wręcz różne utwory („Carmen (Uwertura)” i „Carmen (Pieśń Toreadora)”,
-    „Walc (Ziemia Obiecana)” i „Walc (Trędowata)”).
-    """
-    return (" ".join(title.lower().split()), frozenset(artist_parts(artist)))
-
-
-def canonical_ids(rows) -> dict:
-    """Mapuje każde id piosenki z archiwum na jedno id dla wszystkich jej zapisów (najczęściej granego wariantu)."""
-    plays = defaultdict(Counter)
-    for r in rows:
-        plays[same_recording_key(r[3], r[4])][r[2]] += 1
-    out = {}
-    for c in plays.values():
-        best = c.most_common(1)[0][0]
-        for sid in c:
-            out[sid] = best
-    return out
-
-
-def song_key(artist: str, title: str):
-    """Ta sama piosenka bywa zapisana różnie („A / B”, „A & B”, z dopiskiem w nawiasie)."""
-    return (BRACKETS.sub("", title.lower()).strip(), frozenset(artist_parts(artist)))
 
 
 # ------------------------------------------------------------------ licznik świąteczny
@@ -63,6 +36,7 @@ XMAS_TITLES = {
     "mele kalikimaka", "santa, can't you hear me", "santa can't you hear me", "dear santa", "santa claus lane",
     "happy holiday", "happy holidays", "it's the most wonderful time of the year", "the most wonderful time of the year",
     "december song", "something about december", "winter things", "naughty list", "in dulci jubilo",
+    "mary, did you know?", "mary did you know?", "mary did you know",
     "o little town of bethlehem",
     # --- polskie piosenki świąteczne i zimowe
     "dzień jeden w roku", "dzien jeden w roku", "pada śnieg", "pada snieg",
@@ -118,7 +92,8 @@ def is_xmas(artist: str, title: str) -> bool:
     if t in XMAS_NOT:
         return False
     if t in XMAS_NEED_ARTIST:
-        return any(x in artist.lower() for x in XMAS_NEED_ARTIST[t])
+        # całe słowo, nie fragment: „sia” nie może pasować do „Asia” ani „Rosia”
+        return any(re.search(rf"(?<!\w){re.escape(x)}(?!\w)", artist.lower()) for x in XMAS_NEED_ARTIST[t])
     # dopisek o wersji („Mistletoe Version”, „Christmas Remix”) przy zwykłej piosence nie robi z niej świątecznej
     plain = VERSION_NOTE.sub("", title)
     return t in XMAS_TITLES or bool(XMAS_WORDS.search(plain))
@@ -150,7 +125,7 @@ def xmas(rows, today: datetime, data_start: str | None = None):
     hits.sort(key=lambda r: r[1])
     by_song, by_station = defaultdict(list), defaultdict(list)
     for r in hits:
-        by_song[song_key(r[3], r[4])].append(r)
+        by_song[r[2]].append(r)
         by_station[r[0]].append(r)
     lc = [r for r in hits if BRACKETS.sub("", r[4].lower()).strip() == "last christmas" and "wham" in r[3].lower()]
     return {
@@ -160,8 +135,11 @@ def xmas(rows, today: datetime, data_start: str | None = None):
         "songs": sorted(({"artist": v[0][3], "title": v[0][4], "plays": len(v), "stations": len({x[0] for x in v}),
                           "first_ts": v[0][1][:16], "first_station": v[0][0]} for v in by_song.values()),
                         key=lambda x: -x["plays"])[:10],
+        # dzień po dniu (wszystkie stacje razem): strona pokazuje „dziś” i to, jak sezon się rozkręca
+        "by_day": dict(sorted(Counter(r[1][:10] for r in hits).items())),
         "last_christmas": {"plays": len(lc), "first_ts": lc[0][1][:16] if lc else None, "first_station": lc[0][0] if lc else None,
-                           "by_station": dict(Counter(r[0] for r in lc).most_common())},
+                           "by_station": dict(Counter(r[0] for r in lc).most_common()),
+                           "by_day": dict(sorted(Counter(r[1][:10] for r in lc).items()))},
         "stations": {st: {"plays": len(v), "first_ts": v[0][1][:16], "first_title": v[0][4], "first_artist": v[0][3]}
                      for st, v in by_station.items()},
     }
@@ -175,8 +153,8 @@ def switch(rows, min_plays: int = 4):
     Liczymy udział w zagraniach B, a nie w liście tytułów, bo to słyszy ktoś, kto przełączy stację.
     """
     cnt = defaultdict(Counter)
-    for st, _, _, a, t in rows:
-        cnt[st][song_key(a, t)] += 1
+    for st, _, sid, _, _ in rows:
+        cnt[st][sid] += 1
     known = {st: {k for k, n in c.items() if n >= min_plays} for st, c in cnt.items()}
     out = {}
     for a in cnt:
@@ -230,8 +208,8 @@ def polish(rows):
     Ten sam błąd dotyczy dnia i nocy, więc porównanie dzień/noc jest pewniejsze niż same procenty.
     """
     songs = {}
-    for _, _, _, a, t in rows:
-        songs.setdefault(song_key(a, t), (a, t))
+    for _, _, sid, a, t in rows:
+        songs.setdefault(sid, (a, t))
     title_pl = {k: is_pl_title(t) for k, (a, t) in songs.items()}
     per_artist = defaultdict(lambda: [0, 0])  # [piosenek z polskim tytułem, wszystkich]
     for k, (a, t) in songs.items():
@@ -241,8 +219,7 @@ def polish(rows):
     pl_artist = {p for p, (pl, n) in per_artist.items() if pl >= 2 or (pl >= 1 and pl / n >= 0.5)}
     song_pl = {k: title_pl[k] or any(p in pl_artist for p in artist_parts(a)) for k, (a, t) in songs.items()}
     agg = defaultdict(lambda: {"day": [0, 0], "night": [0, 0], "by_title": 0})
-    for st, ts, _, a, t in rows:
-        k = song_key(a, t)
+    for st, ts, k, a, t in rows:
         part = "night" if int(ts[11:13]) < 5 else "day"
         agg[st][part][1] += 1
         agg[st][part][0] += song_pl[k]
@@ -259,36 +236,4 @@ def polish(rows):
             # ile „polskich” zagrań rozpoznaliśmy po samym tytule (reszta po wykonawcy) – miara pewności
             "by_title": round(100 * v["by_title"] / pl_all) if pl_all else None,
         }
-    return out
-
-
-# ------------------------------------------------------------------ trafność przewidywań
-def prediction_accuracy(rows, end: datetime, test_days: int = 7):
-    """Sprawdza przewidywania na danych, których nie widziały: odstępy liczone z wcześniejszych dni,
-    test na ostatnich `test_days` pełnych dobach. Te same reguły co na stronie (odstęp do 8 h, mały rozrzut)."""
-    cut = end - timedelta(days=test_days)
-    per = defaultdict(lambda: defaultdict(list))
-    for st, ts, sid, _, _ in rows:
-        per[st][sid].append(datetime.fromisoformat(ts))
-    out = {}
-    for st, songs in per.items():
-        n = hits = 0
-        errs = []
-        for times in songs.values():
-            times.sort()
-            train = [t for t in times if t < cut]
-            test = [t for t in times if t >= cut]
-            if len(train) < 8 or len(test) < 2:
-                continue
-            gaps = sorted((b - a).total_seconds() / 3600 for a, b in zip(train, train[1:]))
-            g, q1, q3 = statistics.median(gaps), gaps[len(gaps) // 4], gaps[(3 * len(gaps)) // 4]
-            if g > 8 or (q3 - q1) > 0.9 * g:
-                continue
-            for a, b in zip(test, test[1:]):
-                real = (b - a).total_seconds() / 3600
-                n += 1
-                hits += q1 <= real <= q3
-                errs.append(abs(real - g) * 60)
-        if n >= 20:
-            out[st] = {"n": n, "hit": round(100 * hits / n), "err_min": round(statistics.median(errs))}
     return out

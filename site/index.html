@@ -19,15 +19,21 @@ try { var t = localStorage.getItem("theme"); if (t === "light" || t === "dark") 
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <!--/META-->
-<link rel="icon" href="favicon.ico" sizes="32x32">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="site.webmanifest">
+<!-- adresy od katalogu głównego: po wybraniu stacji pasek adresu pokazuje /kiss-fm/ i względne „favicon.svg” dawałoby 404 -->
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#1c1d21">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500..900&family=Schibsted+Grotesk:wght@400..800&family=Doto:wght@700;900&display=swap" rel="stylesheet">
+<!-- Czcionki z naszego serwera, nie z Google: przeglądarka czytelnika nie wysyła nikomu z zewnątrz swojego adresu IP.
+     Pliki to te same kroje (licencja OFL, fonts/OFL-*.txt), przycięte do znaków łacińskich z polskimi i do używanych grubości. -->
+<link rel="preload" href="/fonts/SchibstedGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/BigShouldersDisplay.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Doto.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face { font-family: "Big Shoulders Display"; src: url("/fonts/BigShouldersDisplay.woff2") format("woff2"); font-weight: 500 900; font-display: swap; }
+@font-face { font-family: "Schibsted Grotesk"; src: url("/fonts/SchibstedGrotesk.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Doto"; src: url("/fonts/Doto.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
 :root {
   color-scheme: light;
   --display: "Big Shoulders Display", system-ui, sans-serif;
@@ -147,19 +153,20 @@ body { counter-reset: trk trkb; }
 .scale .lead { position: absolute; top: 21px; bottom: 56px; width: 0; border-left: var(--lead-w, 1px) dotted #a19f97; }
 .scale .lead.r2 { top: 37px; }
 .scale .ends { position: absolute; left: 10px; right: 10px; bottom: 9px; display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #55554f; pointer-events: none; }
-.scale .ends span { position: relative; z-index: 2; background: #f4f2ea; padding: 0 3px; }
+.scale .ends span { position: relative; z-index: 2; background: #f4f2ea; padding: 0 3px; white-space: nowrap; } /* złamany podpis zasłaniał liczbę pod wskazówką */
 .scale .ends .unit { color: #2b2b2a; }
 .scale .needle { position: absolute; top: 0; bottom: 0; z-index: 1; width: var(--tick-w, 3px); background: var(--onair); }
 .scale .needle::before { content: ""; position: absolute; top: 0; left: calc(var(--tick-w, 3px) / 2 - 6.5px); border: 6.5px solid transparent; border-top-color: var(--onair); }
 @media (prefers-reduced-motion: no-preference) { .scale .needle { transition: left .35s cubic-bezier(.3,.7,.2,1); } }
-.radio-foot .hint { display: none; }
+/* Odpowiedź na pytanie z hasła stoi w samym radiu, pod skalą: widać ją bez przewijania, także na telefonie. */
+.answer { margin: 14px 0 0; font-size: 19px; line-height: 1.35; color: #f4f2ea; }
+.answer b { color: #ffb23e; font-weight: 800; }
+.answer .how { display: block; margin-top: 4px; font-size: 14px; color: #a9abb0; }
 @media (max-width: 900px) {
   .scale .num { font-size: 11px; padding: 0 1px; }
   .scale .lab { font-size: 11px; padding: 0 1px; }
   .scale .ends .unit { display: none; }
-  /* bez podpisu w środku skali objaśnienie liczby idzie pod radio */
   .radio-foot { flex-wrap: wrap; }
-  .radio-foot .hint { display: block; flex: 0 0 100%; font-size: 13px; }
 }
 @media (max-width: 640px) {
   .scale .lab:not(.on), .scale .num:not(.on), .scale .lead { display: none; }
@@ -169,8 +176,9 @@ body { counter-reset: trk trkb; }
   .scale .num.on { font-size: 15px; }
   .scale .ends { font-size: 12px; }
   .radio-foot { flex-wrap: wrap; }
-  .radio-foot .hint { display: block; flex: 0 0 100%; font-size: 13px; }
   .radio-foot .lead { flex: 0 0 100%; }
+  .answer { font-size: 17px; }
+  .answer .how { font-size: 13px; }
 }
 @media (max-width: 600px) { .tuner { grid-template-columns: 36px 1fr 36px; gap: 8px; } .radio { padding: 12px; } }
 
@@ -296,6 +304,10 @@ section { padding-top: 88px; }
 .track .tick::after { content: ""; position: absolute; inset: -4px -6px; }
 .track .now { position: absolute; bottom: -4px; top: -4px; border-left: 2px dotted var(--ink); }
 .track .next { position: absolute; bottom: 0; height: 22px; background: color-mix(in srgb, var(--onair) 28%, transparent); border-left: 2px solid var(--onair); }
+.days4 { margin-top: 48px; }
+.days4 h3 { font-size: clamp(22px, 2.6vw, 28px); margin: 0 0 6px; }
+.days4 .lede { margin: 0 0 18px; }
+.days4 .track.off { background: repeating-linear-gradient(135deg, var(--faint) 0 4px, transparent 4px 8px); }
 .axis24 { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-3); margin-top: 4px; }
 @media (max-width: 560px) { .axis24 span:nth-child(even) { display: none; } }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--ink-3); margin-top: 10px; }
@@ -325,11 +337,14 @@ th:first-child, td:first-child { text-align: left; padding-left: 0; }
 .songs .mvc .eq { color: var(--ink-3); }
 .songs .mvc .new { color: var(--ink); font-weight: 700; }
 .songs .mv-sm { display: none; }
+.songs .dz { white-space: nowrap; color: var(--ink-2); }
 .rank tbody tr { cursor: pointer; }
 .rank tbody tr:hover td:first-child { text-decoration: underline; }
 .rank tr.sel td { background: var(--faint); }
 .rank td:first-child { white-space: nowrap; font-weight: 600; }
 .rank tr.sel .bar i { background: var(--onair); }
+.rank th .sm { display: none; }
+@media (max-width: 600px) { .rank th .lg { display: none; } .rank th .sm { display: inline; } }
 @media (max-width: 640px) { .hide-sm { display: none; } }
 
 /* ---------- czy to źle ---------- */
@@ -338,6 +353,8 @@ th:first-child, td:first-child { text-align: left; padding-left: 0; }
 .fair p b { color: var(--ink); }
 .row + .scroll, .row + .bars, .row + .pl-key { margin-top: 28px; }
 .tbl td:first-child { font-weight: 600; white-space: nowrap; }
+.tbl-h { font-size: clamp(24px, 3vw, 30px); margin: 36px 0 0; }
+#xmas-order { margin: 6px 0 14px; }
 .tbl td:nth-child(2), .tbl th:nth-child(2) { text-align: left; }
 .tbl tr.sel td { background: var(--faint); }
 .tbl .a { color: var(--ink-2); font-weight: 400; }
@@ -503,6 +520,7 @@ footer p { max-width: 75ch; }
   /* na telefonie: logo i przełącznik motywu w pierwszym wierszu, opis pod spodem */
   .mast-meta { font-size: 13px; order: 3; flex: 0 0 100%; margin-left: 0; }
   .intro { font-size: 16px; line-height: 1.5; }
+  .intro-2 { display: none; } /* na telefonie liczy się każdy wiersz: odpowiedź z radia ma się zmieścić na pierwszym ekranie */
   .radio .onair { font-size: 13px; }
   .lcd .l2 .c .d { display: none; }
 }
@@ -519,13 +537,13 @@ footer p { max-width: 75ch; }
     </div>
     <div class="mast-body">
       <h1 class="claim"><span class="cl1">Ile razy Twoje radio</span> <span class="cl2">gra to samo? <span class="echo e1" aria-hidden="true">to samo?</span> <span class="echo e2" aria-hidden="true">to samo?</span></span></h1>
-      <p class="intro">Zapisujemy każdą piosenkę, która leci w 17 ogólnopolskich stacjach, i liczymy, jak często wracają te same. Znajdź swoją stację na skali radia albo wybierz ją z listy.</p>
+      <p class="intro">Zapisujemy każdą piosenkę, która leci w 17 ogólnopolskich stacjach, i liczymy, jak często wracają te same.<span class="intro-2"> Znajdź swoją stację na skali radia albo wybierz ją z listy.</span></p>
     </div>
   </header>
   <noscript><p class="lede">Do pokazania wyników potrzebny jest JavaScript. Włącz go w przeglądarce i odśwież stronę.</p></noscript>
 
   <div class="radio">
-    <div class="lcd" aria-live="polite"><div class="lcd-top"><div class="l1" id="lcd1"></div><div class="lcd-meta"><span class="onair">NAJCZĘŚCIEJ GRANE DZIŚ</span></div></div><div class="l2" id="lcd2"></div><div class="l3" id="lcd3"></div></div>
+    <div class="lcd" aria-live="polite"><div class="lcd-top"><div class="l1" id="lcd1"></div><div class="lcd-meta"><span class="onair">NAJCZĘŚCIEJ GRANE DZIŚ</span></div></div><div class="l2" id="lcd2"><span class="t"><span class="mq">strojenie…</span></span></div><div class="l3" id="lcd3"></div></div>
     <div class="tuner">
       <button class="seek" id="prev" aria-label="Stacja powtarzająca mniej">◀</button>
       <div class="scale" id="scale" role="slider" tabindex="0" aria-label="Stacja, od najbardziej różnorodnej do najbardziej powtarzalnej" aria-valuemin="1" aria-valuemax="17">
@@ -536,7 +554,8 @@ footer p { max-width: 75ch; }
       </div>
       <button class="seek" id="next" aria-label="Stacja powtarzająca więcej">▶</button>
     </div>
-    <div class="radio-foot"><span class="hint">Przesuń wskazówkę albo użyj strzałek, żeby zmienić stację. Liczba pod wskazówką: co druga piosenka w tej stacji to jedna z tylu tytułów.</span><span class="lead"><span id="updated"></span></span><span class="pick"><label for="station">albo wybierz z listy</label><select id="station"></select></span></div>
+    <p class="answer" id="answer"></p>
+    <div class="radio-foot"><span class="lead"><span id="updated"></span></span><span class="pick"><label for="station">albo wybierz z listy</label><select id="station"></select></span></div>
   </div>
 
   <div class="verdict" id="verdict-box">
@@ -555,6 +574,7 @@ footer p { max-width: 75ch; }
       <div class="actions">
         <button class="btn" id="share">Wyślij znajomym</button>
         <button class="linkbtn" id="copy">Kopiuj link</button>
+        <button class="linkbtn" id="savecard">Zapisz obrazek z wynikiem</button>
       </div>
     </div>
   </section>
@@ -567,6 +587,7 @@ footer p { max-width: 75ch; }
       <p class="lede" id="live-lede"></p>
     </div>
     <div class="strips" id="strips"></div>
+    <div class="days4" id="days4"></div>
   </section>
 
   <section id="top">
@@ -612,6 +633,8 @@ footer p { max-width: 75ch; }
       <aside class="fig" id="xmas-fig"></aside>
       <p class="lede" id="xmas-lede"></p>
     </div>
+    <h3 class="tbl-h">Kto pierwszy zaczął święta</h3>
+    <p class="cap" id="xmas-order"></p>
     <div class="scroll"><table class="tbl" id="xmas-table"></table></div>
     <p class="cap" id="xmas-none"></p>
   </section>
@@ -642,12 +665,12 @@ footer p { max-width: 75ch; }
       <h2>O projekcie</h2>
       <div>
         <p>Zdarta Płyta to niezależny projekt, który sprawdza, jak bardzo powtarzalne są polskie stacje radiowe. Nie oceniamy gustu stacji i nie mówimy, czego słuchać. Liczymy, ile różnych piosenek gra każda z nich i jak często wracają te same. Liczby da się sprawdzić w publicznym archiwum playlist, do którego prowadzą odnośniki „Sprawdź sam”, a cały kod, który je liczy, jest jawny: <a href="https://github.com/YacoobPL/zdartaplyta" target="_blank" rel="noopener">kod źródłowy na GitHubie</a>.</p>
-        <p>Nowe playlisty dociągamy co 15 minut, a statystyki liczymy z ostatnich 30 dni. Masz pomysł albo widzisz błąd? <a id="a-mail2">Napisz do autora</a>.</p>
+        <p>Nowe playlisty dociągamy co 15 minut, a statystyki liczymy z ostatnich 30 dni. Masz pomysł albo widzisz błąd? <a id="a-mail2">Napisz do autora</a>. Dziennikarzom przyda się strona <a href="/dla-mediow">dla mediów</a>: najważniejsze liczby, metoda i dane do pobrania.</p>
       </div>
     </div>
     <details class="note">
       <summary>Skąd dane</summary>
-      <p><span id="src"></span> Liczymy każde zagranie piosenki zapisane w playliście stacji. Jeśli w archiwum brakuje jakichś godzin, nasze liczby wychodzą za niskie, a nie za wysokie. Gdy stacje zapisują tę samą piosenkę na różne sposoby (np. „A / B” i „A & B”), w rankingu ogólnopolskim liczymy ją jako jedną. Tytułom zapisanym bez polskich znaków dopisujemy je automatycznie.</p>
+      <p><span id="src"></span> Liczymy każde zagranie piosenki zapisane w playliście stacji. Jeśli w archiwum brakuje jakichś godzin, nasze liczby wychodzą za niskie, a nie za wysokie. Archiwum zapisuje tę samą piosenkę na różne sposoby („A / B” i „A & B”, „Don't” i „Dont”, z polskimi znakami i bez), więc wszędzie liczymy ją jako jedną. Jedną piosenką są też jej remiksy i wersje koncertowe czy akustyczne: słuchacz słyszy wtedy znowu to samo. Osobno liczymy tylko różne części jednego utworu (np. dwie części symfonii) i wykonania innych artystów. Gdy archiwum zapisze tę samą piosenkę dwa razy w ciągu 10 minut, liczymy ją raz. Tytułom zapisanym bez polskich znaków dopisujemy je automatycznie, a polskie tytuły zapisujemy jak zdanie („Mój jest ten kawałek podłogi”, nie „Mój Jest Ten Kawałek Podłogi”).</p>
       <p>Dane o tym, jak długo Polacy słuchają radia, pochodzą z raportu <a href="https://radiotrack.pl/wp-content/uploads/2026/02/KBR_Raport_RADIO_2025.pdf" target="_blank" rel="noopener">Komitetu Badań Radiowych „Radio 2025”</a> (Radio Track, Kantar Polska; styczeń–grudzień 2025, wiek 15–75, n = 83 773), slajdy 9–10.</p>
     </details>
     <details class="note">
@@ -661,12 +684,16 @@ footer p { max-width: 75ch; }
       <dt>Połowa tego, co leci, to wciąż te same N</dt><dd>Tak piszemy o stacjach, w których co najmniej 40% piosenek leciało już w ciągu poprzedniej doby. N to najmniejsza liczba piosenek, które razem dają połowę wszystkiego, co stacja zagrała.</dd>
       <dt>Największy hit leci N razy dziennie</dt><dd>Tyle razy dziennie leci średnio najczęściej grana piosenka.</dd>
       <dt>W ciągu dnia mało co się tu powtarza</dt><dd>Tak piszemy o stacjach, w których mniej niż 15% piosenek leciało już w ciągu poprzedniej doby.</dd>
-      <dt>Słuchanie w pracy</dt><dd>Dni robocze w wybranych godzinach.</dd>
+      <dt>Słuchanie w pracy</dt><dd>Dni robocze w wybranych godzinach. Dni z wyraźnie niepełnymi danymi pomijamy.</dd>
+      <dt>Dzień po dniu (słuchanie w pracy)</dt><dd>Jaka część tego, co leciało w wybranych godzinach, leciała w tych samych godzinach w poprzedni dzień roboczy (w poniedziałek: w piątek) i w 5 poprzednich dniach roboczych. „Codziennie przez cały tydzień roboczy” to piosenki, które w tych godzinach poleciały w każdym z 5 kolejnych dni roboczych. Podajemy średnią z 30 dni. Ta sama liczba stoi w rankingu stacji w kolumnie „Codziennie przez tydzień”.</dd>
+      <dt>Piosenka dzień po dniu</dt><dd>Piosenka, która w ostatnich 4 dniach (dziś i trzy poprzednie doby) leciała w największej liczbie dni, a przy remisie częściej. Pokazujemy ją, gdy poleciała w co najmniej 2 z tych dni i łącznie co najmniej 4 razy.</dd>
+      <dt>Ile dni (w rankingu piosenek)</dt><dd>W ile dni z 7 albo z 30 piosenka poleciała co najmniej raz. W rankingu z 7 dni dzień to kolejne 24 godziny liczone wstecz od ostatniego zapisu.</dd>
       <dt>Zmiana (w rankingu piosenek)</dt><dd>O ile razy więcej albo mniej piosenka leciała niż w poprzednim takim samym okresie: dobie albo 7 dniach. „Nowość” to piosenka, której nie było w naszych danych przed tym tygodniem, a leci już co najmniej raz dziennie.</dd>
       <dt>Świąteczne piosenki</dt><dd>Liczymy od 1 października (albo od pierwszego dnia, z którego mamy dane) piosenki z listy najbardziej znanych świątecznych tytułów oraz te, które mają w tytule np. „Christmas” albo „kolęda”. Lista nie jest pełna, więc prawdziwa liczba może być wyższa.</dd>
       <dt>Na co przełączyć</dt><dd>Dla wybranej stacji sprawdzamy każdą inną: jaka część tego, co tam leci, to piosenki, które wybrana stacja zagrała co najmniej 4 razy przez 30 dni.</dd>
       <dt>Polskie piosenki (szacunek)</dt><dd>Nie znamy języka piosenek. Uznajemy piosenkę za polską, jeśli ma polski tytuł albo jej wykonawca ma w naszych danych inne piosenki z polskimi tytułami. Polscy wykonawcy śpiewający po angielsku są więc liczeni jako polscy, a polska piosenka z obcym tytułem nieznanego nam wykonawcy już nie. Ten sam błąd dotyczy dnia i nocy, dlatego porównanie dnia z nocą jest pewniejsze niż same procenty.</dd>
-      <dt>O ile się mylimy w przewidywaniach</dt><dd>Sprawdzamy przewidywania na danych, których wcześniej nie widziały: typowe przerwy liczymy z wcześniejszych dni, a test robimy na ostatnich 7 dobach. Podajemy, o ile minut zwykle rozminęliśmy się z prawdziwą godziną.</dd>
+      <dt>Kiedy piosenka poleci znowu</dt><dd>Bierzemy przerwy między emisjami tej piosenki w tej stacji z ostatnich 14 dni. Świeże ważą więcej (przerwa sprzed 2 dni liczy się w połowie), bo stacje co tydzień przesuwają piosenki między rotacjami. Liczą się tylko przerwy dłuższe niż czas, który już minął od ostatniej emisji. Godzina „ok.” to środek tych przerw, różowe pole to ich środkowa połowa. Pokazujemy to tylko dla piosenek granych średnio co najmniej raz dziennie i tylko wtedy, gdy różowe pole ma najwyżej 2 godziny, a piosenka powinna polecieć w ciągu 8 godzin.</dd>
+      <dt>O ile się mylimy w przewidywaniach</dt><dd>Sprawdzamy przewidywania tak, jak widzi je użytkownik: przez ostatnie 7 dób co pół godziny (od 6:00 do 23:00) pytamy o każdą piosenkę, dla której pokazalibyśmy różowe pole, licząc tylko z danych sprzed tej chwili, i porównujemy z prawdziwą emisją. Podajemy, jak często piosenka poleciała w różowym polu i o ile minut zwykle rozminęliśmy się z godziną „ok.”.</dd>
       <dt>Kiedy piosenka poleci znowu</dt><dd>Ostatnie zagranie plus typowa przerwa z 30 dni. To nasz szacunek, a nie ramówka stacji.</dd>
       </dl>
       <p>Wszystkie obliczenia można prześledzić w <a href="https://github.com/YacoobPL/zdartaplyta" target="_blank" rel="noopener">kodzie źródłowym na GitHubie</a> (licencja MIT).</p>
@@ -722,15 +749,16 @@ function bindTip(el, html) {
   el.addEventListener("pointermove", e => { const w = tip.offsetWidth; tip.style.left = Math.min(e.clientX + 12, innerWidth - w - 8) + "px"; tip.style.top = (e.clientY + 14) + "px"; });
   el.addEventListener("pointerleave", () => { tip.style.opacity = 0; });
 }
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.opacity = 0, 2400); }
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.opacity = 0; setTimeout(() => { if (t.style.opacity === "0") t.textContent = ""; }, 400); }, 2400); } // czytnik ekranu nie trzyma starego komunikatu
 function gapText(h) {
   if (h == null) return "–";
-  if (h < 1) return Math.round(h * 60) + " min";
+  const tm = Math.round(h * 60); // najpierw całe minuty, potem podział: inaczej wychodziło „1 h 60 min”
+  if (tm < 60) return tm + " min";
   if (h >= 24) {
     const d = Math.round(h / 2.4) / 10;
     return Number.isInteger(d) ? `${d} ${form(d, "dzień", "dni", "dni")}` : `${String(d).replace(".", ",")} dnia`;
   }
-  const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+  const hh = Math.floor(tm / 60), mm = tm % 60;
   return mm ? `${hh} h ${mm} min` : `${hh} h`;
 }
 const hhmm = ts => ts.slice(11, 16);
@@ -751,7 +779,8 @@ const HOURS = [["8-16", "8–16"], ["6-14", "6–14"], ["9-17", "9–17"], ["14-
 const params = new URLSearchParams(location.search);
 let D, current, order, byRot, byName, hours = "8-16", win = "7d", dayIdx = 0;
 
-async function load() { return window.RADIO_DATA || await (await fetch("data.json", { cache: "no-store" })).json(); }
+// adres liczony od katalogu głównego: po wybraniu stacji pasek adresu pokazuje /kiss-fm/, a względne „data.json” trafiłoby w 404
+async function load() { return window.RADIO_DATA || await (await fetch(new URL("data.json", SITE_ROOT), { cache: "no-store" })).json(); }
 
 async function init() {
   D = await load();
@@ -759,6 +788,8 @@ async function init() {
   order = byRot.slice().reverse(); // skala: od różnorodnej (lewo) do powtarzalnej (prawo)
   const want = params.get("stacja") || window.DEFAULT_STATION;
   current = D.stations[want] ? want : byRot[0];
+  // „Godzina po godzinie” zaczyna od najświeższego dnia, z którego są dane (gdy archiwum się spóźnia, dziś bywa puste)
+  dayIdx = Math.max(0, (D.recent || []).findIndex(d => d.stations && Object.keys(d.stations).length));
   if (HOURS.some(h => h[0] === params.get("godziny"))) hours = params.get("godziny");
 
   buildTuner();
@@ -769,24 +800,37 @@ async function init() {
   $("#contrast").addEventListener("click", e => { const b = e.target.closest(".more-btn"); if (b) { contrastOpen = b.dataset.open === "1"; renderContrast(); } });
   $("#live-title").addEventListener("change", e => { if (e.target.id === "day") { dayIdx = +e.target.value; renderLive(); } });
   $("#hours").innerHTML = HOURS.map(([k, l]) => `<button data-h="${k}">${l}</button>`).join("");
-  $("#hours").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { hours = b.dataset.h; syncUrl(); renderCheck(); } });
+  $("#hours").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { hours = b.dataset.h; syncUrl(); renderCheck(); prepCard(); } });
   $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { win = b.dataset.w; renderSongs(); clampAll(); } });
   $("#share").addEventListener("click", share); $("#share2").addEventListener("click", share);
+  $("#savecard").addEventListener("click", saveCard);
   $("#copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(shareUrl()); toast("Link skopiowany"); } catch { toast("Skopiuj adres z paska przeglądarki"); } });
 
+  $(".logo").href = SITE_ROOT; // „./” po zmianie adresu na /kiss-fm/ prowadziłoby do podstrony, a nie na główną
   if (AUTHOR.github) $("#a-gh").href = AUTHOR.github;
   if (AUTHOR.mail) { $("#a-mail").href = "mailto:" + AUTHOR.mail; $("#a-mail2").href = "mailto:" + AUTHOR.mail; }
+  promoteXmas();
   renderStatic();
   select(current, true);
   startAutoTune();
   watchSendbar();
-  setInterval(async () => { try { D = await load(); renderStatic(); renderLcd(); renderVerdict(); renderLive(); renderSongs(); renderCheck(); renderXmas(); renderSwitch(); renderPolish(); clampAll(); } catch {} }, 5 * 60 * 1000);
+  setInterval(async () => { try { D = await load(); renderStatic(); renderLcd(); renderVerdict(); renderLive(); renderDays(); renderSongs(); renderCheck(); renderXmas(); renderSwitch(); renderPolish(); clampAll(); } catch {} }, 5 * 60 * 1000);
+}
+
+// Od 20 listopada do 26 grudnia licznik świąteczny idzie wyżej, zaraz pod werdykt stacji, i ma odnośnik w nagłówku.
+// Reszta roku: zostaje na swoim miejscu (albo znika, gdy poza sezonem nie ma danych).
+function promoteXmas() {
+  const md = todayPL().slice(5);
+  if (!D.xmas || md < "11-20" || md > "12-26") return;
+  $("#verdict-box").after($("#xmas"));
+  $(".mast-meta").insertAdjacentHTML("beforeend", ` · <a href="#xmas">licznik świąteczny</a>`);
 }
 
 // pasek „Wyślij znajomym” na telefonie: dopiero gdy ktoś przeczytał wynik stacji, a nie na pierwszym ekranie
 function watchSendbar() {
   const bar = $(".sendbar"), box = $("#verdict-box");
-  const upd = () => bar.classList.toggle("show", box.getBoundingClientRect().bottom < innerHeight);
+  // kiedy pojawia się przycisk „Wyślij”, karta z wynikiem rysuje się na zapas
+  const upd = () => { const on = box.getBoundingClientRect().bottom < innerHeight; if (on && !bar.classList.contains("show")) prepCard(); bar.classList.toggle("show", on); };
   addEventListener("scroll", upd, { passive: true }); addEventListener("resize", upd); upd();
 }
 
@@ -820,9 +864,10 @@ function buildTuner() {
     if (order[best] !== current) select(order[best]);
   };
   let drag = false;
-  sc.addEventListener("pointerdown", e => { e.preventDefault(); sc.focus({ preventScroll: true }); drag = true; sc.setPointerCapture(e.pointerId); pick(e); });
+  sc.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); sc.focus({ preventScroll: true }); drag = true; sc.setPointerCapture(e.pointerId); pick(e); });
   sc.addEventListener("pointermove", e => { if (drag) pick(e); });
-  sc.addEventListener("pointerup", () => { drag = false; });
+  // przerwany gest (np. system przejął dotyk) też kończy przeciąganie, inaczej zwykły ruch myszy dalej zmieniałby stację
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(ev => sc.addEventListener(ev, () => { drag = false; }));
   sc.addEventListener("keydown", e => {
     const i = order.indexOf(current);
     const to = { ArrowRight: i + 1, ArrowUp: i + 1, ArrowLeft: i - 1, ArrowDown: i - 1, Home: 0, End: order.length - 1 }[e.key];
@@ -861,6 +906,8 @@ function renderTuner() {
   const sc = $("#scale");
   sc.setAttribute("aria-valuenow", i + 1);
   sc.setAttribute("aria-valuetext", `${s.name}: co druga piosenka to jedna z ${fmt(s.rotation["50"])} najczęściej granych`);
+  $("#answer").innerHTML = `W ${esc(nb(s.loc))} co druga piosenka to jedna z <b>${fmt(s.rotation["50"])}</b> najczęściej granych.` +
+    ` <span class="how">${i === order.length - 1 ? "To najbardziej powtarzalna stacja. " : i === 0 ? "To najmniej powtarzalna stacja. " : ""}Przesuń wskazówkę albo użyj strzałek, żeby porównać inne stacje.</span>`;
   $("#prev").disabled = i === 0; $("#next").disabled = i === order.length - 1;
 }
 
@@ -905,15 +952,17 @@ function select(k, first) {
   $("#station").value = k;
   document.querySelectorAll("#rank tbody tr").forEach(r => r.classList.toggle("sel", r.dataset.k === k));
   if (!first) syncUrl();
-  renderTuner(); renderLcd(); renderVerdict(); renderContrast(); renderCheck(); renderLive(); renderSongs(); renderXmas(); renderSwitch(); renderPolish();
+  renderTuner(); renderLcd(); renderVerdict(); renderContrast(); renderCheck(); renderLive(); renderDays(); renderSongs(); renderXmas(); renderSwitch(); renderPolish();
   clampAll();
+  if (!first) prepCard(); // samoczynne strojenie (first) nie rysuje kart na zapas
 }
 
 /* ---------- części niezależne od wybranej stacji ---------- */
 function renderStatic() {
   const W = D.stations[byRot[0]];
   const lastToday = Object.values((D.today && D.today.stations) || {}).map(x => x.last).sort().pop();
-  $("#updated").textContent = lastToday ? `Dzisiejsze dane do ${lastToday}.` : "";
+  const fresh = D.today && D.today.date === todayPL();
+  $("#updated").textContent = !lastToday ? "" : fresh ? `Dzisiejsze dane do ${lastToday}.` : `Najnowsze dane: ${dayName(D.today.date)}, do ${lastToday}.`;
   const wGap = median(W.top.slice(0, 10).map(t => t.median_gap_h));
   $("#fair-1").innerHTML = `${esc(W.name)}, ${esc(D.stations[byRot[1]].name)} i ${esc(D.stations[byRot[2]].name)} grają tak celowo. To stacje z hitami: zakładają, że włączasz radio na chwilę i chcesz usłyszeć piosenki, które już znasz. Dlatego w kółko puszczają kilkadziesiąt tytułów. W ${esc(W.loc)} dziesięć największych hitów wraca zwykle co ${gapText(wGap)}.`;
   renderContrast();
@@ -937,22 +986,29 @@ function renderContrast() {
 /* ---------- wyświetlacz ---------- */
 const mq = t => `<span class="mq">${esc(t)}</span>`;
 function renderLcd() {
-  const s = D.stations[current], t = D.today && D.today.stations[current];
-  const l2 = $("#lcd2");
+  const s = D.stations[current];
+  // Najświeższy dzień, z którego mamy tę stację. Gdy archiwum się spóźnia, to nie musi być dziś,
+  // więc wyświetlacz mówi wtedy „wczoraj” albo datę zamiast udawać, że to dzisiejsze dane.
+  const src = [D.today, ...(D.recent || [])].find(d => d && d.stations && d.stations[current]);
+  const t = src && src.stations[current];
+  const lbl = src ? dayLabel(src.date) : "Dziś";
+  const w = !src || src.date === todayPL() ? "dziś" : lbl === "Wczoraj" ? "wczoraj" : `${+src.date.slice(8, 10)}.${src.date.slice(5, 7)}`;
+  const l2 = $("#lcd2"), lcd = $(".lcd");
   $("#lcd1").innerHTML = mq(s.name);
-  if (!t) { l2.className = "l2"; l2.innerHTML = `<span class="t">${mq("brak danych")}</span>`; $("#lcd3").innerHTML = ""; fitLcd(); return; }
-  const r = t.repeated;
+  $(".lcd .onair").textContent = `NAJCZĘŚCIEJ GRANE ${w.toUpperCase()}`;
+  if (!t) { l2.className = "l2"; l2.innerHTML = `<span class="t">${mq("brak danych")}</span>`; $("#lcd3").innerHTML = ""; lcd.removeAttribute("aria-label"); fitLcd(); return; }
+  const r = t.repeated, already = w === "dziś" ? "dziś już" : w === "wczoraj" ? w : `${dayName(src.date)}`;
   if (r.length && r[0].plays >= 2) {
     const lcdTitle = r[0].title.replace(/\s*[\(\[][^\)\]]*[\)\]]/g, "").trim() || r[0].title; // bez „(Radio Edit)”, „[From …]”
     const tl = lcdTitle.length;
     l2.className = "l2" + (tl > 26 ? " xlong" : tl > 16 ? " long" : "");
-    l2.innerHTML = `<span class="t">${mq(`„${lcdTitle}”`)}</span><span class="c">${r[0].plays}×<span class="d"> dziś</span></span>`;
+    l2.innerHTML = `<span class="t">${mq(`„${lcdTitle}”`)}</span><span class="c">${r[0].plays}×<span class="d"> ${esc(w)}</span></span>`;
     $("#lcd3").innerHTML = mq(`${r[0].artist}, ostatnio leciało o ${hhmm(r[0].last_ts)}`);
-    $(".lcd").setAttribute("aria-label", `${s.name}: „${r[0].title}” (${r[0].artist}) poleciało dziś już ${razy(r[0].plays)}, ostatnio o ${hhmm(r[0].last_ts)}.`);
+    lcd.setAttribute("aria-label", `${s.name}: „${r[0].title}” (${r[0].artist}) poleciało ${already} ${razy(r[0].plays)}, ostatnio o ${hhmm(r[0].last_ts)}.`);
   } else {
-    l2.className = "l2"; l2.innerHTML = `<span class="t">${mq("dziś bez powtórek")}</span>`;
+    l2.className = "l2"; l2.innerHTML = `<span class="t">${mq(`${w} bez powtórek`)}</span>`;
     $("#lcd3").innerHTML = mq(`żadna piosenka nie leciała dwa razy, stan na ${t.last}`);
-    $(".lcd").setAttribute("aria-label", `${s.name}: do ${t.last} żadna piosenka nie poleciała dziś dwa razy.`);
+    lcd.setAttribute("aria-label", `${s.name}: do ${t.last} żadna piosenka nie poleciała ${w} dwa razy.`);
   }
   fitLcd();
 }
@@ -991,7 +1047,7 @@ function renderVerdict() {
   // Stacje grają różną ilość muzyki (od 135 do prawie 400 piosenek na dobę), więc porównujemy je
   // liczbą różnych piosenek na 1000 zagranych, a nie samą liczbą różnych piosenek.
   const ps = byRot.map(k => D.stations[k].per1000).sort((a, b) => a - b), mid = ps[Math.floor(ps.length / 2)], p = s.per1000;
-  const ratio = r => r < 1.95 ? `${r.toFixed(1).replace(".", ",")} raza` : r - Math.floor(r) >= 0.2 ? `ponad ${Math.floor(r)} razy` : `${Math.floor(r)} razy`;
+  const ratio = r => r < 2 ?`${r.toFixed(1).replace(".", ",")} raza` : r - Math.floor(r) >= 0.2 ? `ponad ${Math.floor(r)} razy` : `${Math.floor(r)} razy`;
   const cmp = `Na każde 1000 piosenek, które tu lecą, przypada ${fmt(p)} różnych` +
     (p < mid / 1.3 ? `: ${ratio(mid / p)} mniej niż w typowej stacji.` : p > mid * 1.3 ? `: ${ratio(p / mid)} więcej niż w typowej stacji.` : `, mniej więcej tyle, ile w typowej stacji.`);
   const h = s.head;
@@ -999,15 +1055,15 @@ function renderVerdict() {
   const rest = h.pre.startsWith(s.name) ? h.pre.slice(s.name.length) : " " + h.pre;
   const opts = byName.map(k => `<option value="${k}"${k === current ? " selected" : ""}>${esc(D.stations[k].name)}</option>`).join("");
   $("#verdict").innerHTML = `<span><span class="st-pick"><span class="st-name">${esc(s.name)}</span><i class="car" aria-hidden="true"></i><select id="station2" aria-label="Zmień stację">${opts}</select></span>${esc(rest)}<em>${esc(h.em)}</em>.</span> <span>${esc(h.second)}</span>`;
-  // pierwsze zdanie: przy stacjach z rotacją hitów „co druga piosenka” jest już w haśle, więc tu idzie inna obserwacja
+  // pierwsze zdanie: „co druga piosenka to jedna z N” stoi już w radiu nad werdyktem, więc tu idzie inna obserwacja
   const r24 = h.repeat24;
-  const lead = h.tier === "B"
-    ? `${r24 >= 55 ? "Ponad połowa" : r24 >= 45 ? "Mniej więcej połowa" : r24 + "%"} piosenek, które tu lecą, była już grana w ciągu poprzedniej doby.`
-    : `Co druga piosenka, którą tu usłyszysz, to jedna z ${fmt(N)} najczęściej granych.`;
+  const lead = r24 >= 45
+    ? `${r24 >= 55 ? "Ponad połowa" : "Mniej więcej połowa"} piosenek, które tu lecą, była już grana w ciągu poprzedniej doby.`
+    : `${r24 < 1 ? "Mniej niż 1%" : r24 + "%"} piosenek, które tu lecą, leciało już w ciągu poprzedniej doby.`;
   $("#verdict-sub").innerHTML = `<b>${lead}</b> ${cmp}`;
   const place = byRot.indexOf(current) + 1, H = s.repertoire_hours;
   const perDay = Math.round(s.plays_per_day), musicH = Math.round(s.plays_per_day * s.song_min / 60);
-  const sm = Math.floor(s.song_min), ss = Math.round((s.song_min - sm) * 12) * 5; // sekundy co 5
+  const s5 = Math.round(s.song_min * 12) * 5, sm = Math.floor(s5 / 60), ss = s5 % 60; // sekundy co 5, bez „3 min 60 s”
   const len = ss ? `${sm} min ${ss} s` : `${sm} min`;
   $("#howto").textContent = `${rankSentence(place, byRot.length)} Gra około ${fmt(perDay)} piosenek na dobę, czyli mniej więcej ${fmt(musicH)} ${form(musicH, "godzinę", "godziny", "godzin")} muzyki.` +
     (h.tier === "A" ? ` ${fmt(H)} ${form(H, "godzina", "godziny", "godzin")} wychodzi, gdy przyjąć, że piosenka trwa tu średnio ${len}: tyle mija nocą od jednej piosenki do następnej.` : "") +
@@ -1016,10 +1072,12 @@ function renderVerdict() {
 }
 
 /* ---------- kiedy słuchasz ---------- */
-// Przewidywanie: ostatnia emisja + typowy odstęp (mediana), z widełkami od 1. do 3. kwartyla odstępów.
-// Tylko dla utworów w regularnej rotacji: odstęp do 8 godzin i mały rozrzut.
+// Przewidywanie liczy analysis/predict.py: przerwy z 14 dni (świeże ważą więcej), tylko dłuższe niż czas,
+// który już minął od ostatniej emisji; środek = mediana, widełki = 1.–3. kwartyl. Starszy plik danych
+// (bez „at”) liczymy po staremu: ostatnia emisja + typowa przerwa.
 function predictions(s) {
   const h = 3600000;
+  if ((s.next || []).some(x => x.at)) return s.next.filter(x => x.at).map(x => ({ ...x, at: parseTs(x.at), lo: parseTs(x.lo), hi: parseTs(x.hi) }));
   return (s.next || []).filter(x => x.gap_h <= 8 && (x.gap_q3 - x.gap_q1) <= x.gap_h * 0.9).map(x => {
     const last = parseTs(x.last_ts);
     return { ...x, at: new Date(last.getTime() + x.gap_h * h), lo: new Date(last.getTime() + x.gap_q1 * h), hi: new Date(last.getTime() + x.gap_q3 * h) };
@@ -1042,32 +1100,53 @@ function renderCheck() {
     : n2 === p.days ? `<b>Każdego z ${p.days} dni roboczych</b> któraś piosenka poleciała w tych godzinach dwa razy.`
     : n2 > 0 ? `W <b>${n2} z ${p.days} dni roboczych</b> któraś piosenka poleciała w tych godzinach dwa razy.`
     : `Przez ${p.days} dni roboczych w tych godzinach <b>żadna piosenka się nie powtórzyła</b>.`;
+  // dzień po dniu: ta sama osoba słucha w tych godzinach w każdy dzień roboczy
+  const kd = p.pct_known_prev_day, kw = p.pct_known_week, ev = p.songs_every_day == null ? null : Math.round(p.songs_every_day);
+  // W stacjach, gdzie w ciągu dnia powtarza się niewiele, a sporo piosenek leci codziennie (RMF FM, Radio ZET),
+  // to „codziennie” jest głównym wnioskiem, więc idzie dużą liczbą na marginesie zamiast w punktorze.
+  const dailyFig = ev != null && ev >= 5 && r < 10;
+  const crossLine = kd == null ? "" :
+    `Dzień po dniu: <b>${kd}%</b> tego, co leci w tych godzinach, leciało w nich też w poprzedni dzień roboczy` +
+    (kw != null ? `, a <b>${kw}%</b> w ciągu 5 poprzednich dni roboczych.` : ".") +
+    (ev == null || dailyFig ? "" : ev >= 1
+      ? ` Średnio <b>${piosenki(ev)}</b> ${form(ev, "leci", "lecą", "leci")} w tych godzinach codziennie przez cały tydzień roboczy.`
+      : " Żadna piosenka nie leci w tych godzinach codziennie przez cały tydzień roboczy.");
 
   $("#facts").innerHTML = [
     `<li>${daysLine}</li>`,
+    crossLine ? `<li>${crossLine}</li>` : "",
     `<li class="src"><a id="verify" target="_blank" rel="noopener"></a></li>`,
   ].join("");
 
-  // liczba na marginesie: najczęściej grany utwór w tych godzinach
-  $("#check-fig").innerHTML = `<b>${fmt(p.month_top.plays)}×</b><span>Tyle razy przez ostatnie 30 dni poleciało w tych godzinach „${esc(p.month_top.title)}” (${esc(p.month_top.artist)}). Żadna piosenka nie leciała wtedy częściej.</span>`;
+  // liczba na marginesie: ile piosenek leci codziennie (gdy to główny wniosek), inaczej najczęściej grany utwór w tych godzinach
+  const rr = Math.round(r);
+  $("#check-fig").innerHTML = dailyFig
+    ? `<b>${fmt(ev)}</b><span>${form(ev, "piosenka leci", "piosenki lecą", "piosenek leci")} w tych godzinach codziennie przez cały tydzień roboczy. W ciągu jednego dnia ${rr ? `${form(rr, "powtarza", "powtarzają", "powtarza")} się tylko ${rr}` : "prawie nic się nie powtarza"}.</span>`
+    : `<b>${fmt(p.month_top.plays)}×</b><span>Tyle razy przez ostatnie 30 dni poleciało w tych godzinach „${esc(p.month_top.title)}” (${esc(p.month_top.artist)}). Żadna piosenka nie leciała wtedy częściej.</span>`;
   const day = lastWorkday(D.period.to), vh1 = Math.min(h1, h0 + 8);
   $("#verify").href = archiveUrl(s, day, h0, vh1);
   $("#verify").textContent = `Sprawdź sam: playlista z ${dayName(day)}, ${h0}:00–${vh1}:00`;
 }
 
 /* ---------- dziś ---------- */
-const DAY_NAMES = ["Dziś", "Wczoraj", "Przedwczoraj", "3 dni temu"];
+// Nazwa dnia z prawdziwej daty w Polsce, a nie z miejsca na liście: gdy pobieranie stanie,
+// najnowszy dzień w danych to już nie „dziś”, tylko np. „wczoraj” albo „25 listopada”.
+const todayPL = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+function dayLabel(iso) {
+  const n = Math.round((new Date(todayPL() + "T12:00:00") - new Date(iso + "T12:00:00")) / 86400000);
+  return ["Dziś", "Wczoraj", "Przedwczoraj"][n] || (n > 0 && n < 7 ? `${n} dni temu` : dayName(iso));
+}
 function renderLive() {
   const s = D.stations[current];
   // dane z czterech dni: dziś (niepełne) i trzy poprzednie doby; starszy plik danych ma tylko „dziś”
   const days = D.recent || (D.today ? [D.today] : []);
   if (dayIdx >= days.length) dayIdx = 0;
-  const day = days[dayIdx], t = day && day.stations[current], isToday = dayIdx === 0;
+  const day = days[dayIdx], t = day && day.stations[current], isToday = !!day && day.date === todayPL();
   $("#live").hidden = !days.length;
   if (!days.length) return;
   // słowo „Dziś” w tezie jest listą wyboru dnia (pod spodem zwykły <select>)
-  const picker = `<span class="st-pick"><span class="st-name">${DAY_NAMES[dayIdx]}</span><i class="car" aria-hidden="true"></i><select id="day" aria-label="Zmień dzień">` +
-    days.map((d, i) => `<option value="${i}"${i === dayIdx ? " selected" : ""}>${DAY_NAMES[i]} (${dayName(d.date)})</option>`).join("") + `</select></span>`;
+  const picker = `<span class="st-pick"><span class="st-name">${dayLabel(day.date)}</span><i class="car" aria-hidden="true"></i><select id="day" aria-label="Zmień dzień">` +
+    days.map((d, i) => `<option value="${i}"${i === dayIdx ? " selected" : ""}>${dayLabel(d.date)} (${dayName(d.date)})</option>`).join("") + `</select></span>`;
   const r = t ? t.repeated.slice(0, 5) : [];
   $("#live-title").innerHTML =
     !t ? `${picker} w ${esc(nb(s.loc))}: brak danych z tego dnia.`
@@ -1093,7 +1172,12 @@ function renderLive() {
       const a = Math.max(lastMin, mins(p.lo)), b = sameDay(p.hi) ? mins(p.hi) : 1440;
       if (b > a) {
         nx = `<span class="next" style="left:${(a / 1440) * 100}%;width:${((b - a) / 1440) * 100}%"></span>`;
-        when = p.at > dataEnd ? (sameDay(p.at) ? `, kolejny raz ok. ${fmtTime(roundTo5(p.at))}` : "") : ", kolejny raz lada chwila";
+        // archiwum bywa spóźnione (dane do 19:55, a jest już 22:30): wtedy przewidziana godzina mogła już minąć
+        const late = p.at < new Date() && new Date() - dataEnd > 20 * 60000;
+        when = p.at <= dataEnd ? ", kolejny raz lada chwila"
+          : !sameDay(p.at) ? ""
+          : late ? `, kolejny raz pewnie ok. ${fmtTime(roundTo5(p.at))} (tych danych jeszcze nie mamy)`
+          : `, kolejny raz ok. ${fmtTime(roundTo5(p.at))}`;
         anyNext = true;
       }
     }
@@ -1102,9 +1186,34 @@ function renderLive() {
         ${isToday ? `<span class="now" style="left:${(lastMin / 1440) * 100}%"></span>` : ""}</div></div>`;
   }).join("") + `<div class="axis24">${[0, 3, 6, 9, 12, 15, 18, 21, 24].map(h => `<span>${h}:00</span>`).join("")}</div>
     <div class="legend"><span><i></i>piosenka poleciała</span>${isToday ? `<span><i class="d"></i>dane do ${t.last}</span>` : ""}${anyNext ? `<span><i class="n"></i>tu powinna polecieć znowu</span>` : ""}</div>` +
-    (anyNext ? `<p class="cap">Różowe pola to szacunek${s.pred_acc ? `. W ostatnim tygodniu myliliśmy się tu zwykle o ${s.pred_acc.err_min} min` : ""}.</p>` : "");
-  document.querySelectorAll("#strips .next").forEach(el => bindTip(el, "Tu piosenka powinna polecieć znowu. Liczymy od ostatniego razu i dodajemy jej typową przerwę."));
+    (anyNext ? `<p class="cap">Różowe pola to szacunek${s.pred_acc
+      ? `. W ostatnim tygodniu piosenka poleciała w różowym polu w ${s.pred_acc.hit}% przypadków, a z godziną „ok.” myliliśmy się tu zwykle o ${s.pred_acc.err_min} min`
+      : ""}.</p>` : "");
+  document.querySelectorAll("#strips .next").forEach(el => bindTip(el, "Tu piosenka powinna polecieć znowu. Liczymy z jej przerw z ostatnich dwóch tygodni; najświeższe ważą najwięcej."));
   document.querySelectorAll("#strips .tick").forEach(el => bindTip(el, `Poleciała o ${el.dataset.t}`));
+}
+
+/* ---------- ten sam hit dzień po dniu: cztery paski jeden pod drugim, od najstarszego dnia ---------- */
+function renderDays() {
+  const s = D.stations[current], h = s.hit_days, box = $("#days4");
+  const known = h ? h.days.filter(d => d.times) : [];
+  const total = known.reduce((a, d) => a + d.times.length, 0), on = known.filter(d => d.times.length).length;
+  // pokazujemy tylko wtedy, gdy jest co pokazać: piosenka wróciła w kolejnych dniach
+  if (!h || on < 2 || total < 4) { box.innerHTML = ""; return; }
+  const live = D.today && D.today.stations[current];
+  box.innerHTML = `<h3>„${esc(h.title)}” dzień po dniu</h3>
+    <p class="lede">${esc(h.artist)}. ${known.length < h.days.length
+      ? `Z ostatnich ${h.days.length} dni mamy dane z ${known.length}. Poleciała w ${on === known.length ? "każdym z nich" : `${on} z nich`}`
+      : `W ostatnich ${known.length} dniach ${on === known.length ? "leciała codziennie" : `poleciała w ${on} z nich`}`}, łącznie ${razy(total)}. Każdy pasek to jedna doba.</p>
+    <div class="strips">` + h.days.slice().reverse().map(d => {
+      const lab = dayLabel(d.date), isT = d.date === todayPL() && live && D.today.date === d.date;
+      const name = `${lab}${lab === dayName(d.date) ? "" : `<span class="muted" style="font-weight:400"> · ${dayName(d.date)}</span>`}`;
+      if (!d.times) return `<div class="strip"><div class="lbl"><span>${name}</span><span>brak danych</span></div><div class="track off"></div></div>`;
+      const n = d.times.length;
+      return `<div class="strip"><div class="lbl"><span>${name}</span><span class="num">${n ? `${razy(n)}: ${d.times.join(", ")}` : "ani razu"}${isT ? ` (dane do ${live.last})` : ""}</span></div>
+        <div class="track">${d.times.map(tm => `<span class="tick" style="left:${(toMin(tm) / 1440) * 100}%" data-t="${tm}"></span>`).join("")}${isT ? `<span class="now" style="left:${(toMin(live.last) / 1440) * 100}%"></span>` : ""}</div></div>`;
+    }).join("") + `<div class="axis24">${[0, 3, 6, 9, 12, 15, 18, 21, 24].map(x => `<span>${x}:00</span>`).join("")}</div></div>`;
+  box.querySelectorAll(".tick").forEach(el => bindTip(el, `Poleciała o ${el.dataset.t}`));
 }
 
 /* ---------- długie tabele i listy: 5 wierszy, reszta po kliknięciu ---------- */
@@ -1142,24 +1251,31 @@ function renderSongs() {
   const span = { "24h": "W ostatnią dobę", "7d": "Przez 7 dni", "30d": "Przez 30 dni" }[win];
   $("#songs-title").innerHTML = top ? `${span} „${esc(top.title)}” poleciało w ${esc(nb(s.loc))} <strong>${razy(top.plays)}</strong>.` : "Brak danych z tego okresu.";
   const vs = { "24h": "niż poprzedniej doby", "7d": "niż w poprzednich 7 dniach" }[win];
+  // w ile dni okresu piosenka poleciała choć raz (dla doby nie ma sensu)
+  const hasDays = win !== "24h" && list.some(x => x.days != null), nDays = win === "7d" ? 7 : D.period.days;
   $("#songs-lede").textContent = `Najczęściej grane piosenki, stan na ${s.ranks_until.slice(8, 10)}.${s.ranks_until.slice(5, 7)}, godz. ${s.ranks_until.slice(11)}. ` +
-    (hasMove ? `„Zmiana” mówi, o ile razy więcej albo mniej piosenka leciała ${vs}. ` : "") + "„Wraca co” to typowa przerwa, po której leci znowu.";
+    (hasMove ? `„Zmiana” mówi, o ile razy więcej albo mniej piosenka leciała ${vs}. ` : "") +
+    (hasDays ? `„Ile dni” to liczba dni z ${nDays}, w które piosenka poleciała choć raz. ` : "") + "„Wraca co” to typowa przerwa, po której leci znowu.";
   $("#songs-fig").innerHTML = top && top.gap_h != null ? `<b>co ${gapText(top.gap_h)}</b><span>Tyle zwykle mija, zanim „${esc(top.title)}” poleci znowu.</span>` : "";
   const max = Math.max(1, ...list.map(x => x.plays));
-  $("#songs").innerHTML = `<thead><tr><th>#</th><th>Piosenka</th><th>Ile razy</th>${hasMove ? `<th class="hide-sm">Zmiana</th>` : ""}<th>Wraca co</th></tr></thead><tbody>` +
-    list.map((x, i) => { const m = moveCell(x); return `<tr><td>${i + 1}</td><td><b>${esc(x.title)}</b> <span class="a">${esc(x.artist)}</span></td>
-      <td class="plays"><div class="bar"><i style="width:${(x.plays / max) * 75}%"></i><span style="left:${(x.plays / max) * 75}%">${x.plays}</span></div>${hasMove ? `<small class="mv-sm">${m.txt}</small>` : ""}</td>
-      ${hasMove ? `<td class="mvc hide-sm">${m.html}</td>` : ""}<td>${gapText(x.gap_h)}</td></tr>`; }).join("") + "</tbody>";
+  $("#songs").innerHTML = `<thead><tr><th>#</th><th>Piosenka</th><th>Ile razy</th>${hasMove ? `<th class="hide-sm">Zmiana</th>` : ""}${hasDays ? `<th class="hide-sm">Ile dni</th>` : ""}<th>Wraca co</th></tr></thead><tbody>` +
+    list.map((x, i) => {
+      const m = moveCell(x), dz = x.days == null ? "–" : `${x.days} z ${nDays}`;
+      // na telefonie zmiana i liczba dni idą małym drukiem pod liczbą zagrań zamiast osobnych kolumn
+      const sm = [hasMove && m.txt, hasDays && x.days != null && `${dz} dni`].filter(Boolean).join(" · ");
+      return `<tr><td>${i + 1}</td><td><b>${esc(x.title)}</b> <span class="a">${esc(x.artist)}</span></td>
+      <td class="plays"><div class="bar"><i style="width:${(x.plays / max) * 75}%"></i><span style="left:${(x.plays / max) * 75}%">${x.plays}</span></div>${sm ? `<small class="mv-sm">${sm}</small>` : ""}</td>
+      ${hasMove ? `<td class="mvc hide-sm">${m.html}</td>` : ""}${hasDays ? `<td class="dz hide-sm">${dz}</td>` : ""}<td>${gapText(x.gap_h)}</td></tr>`; }).join("") + "</tbody>";
 }
 
 /* ---------- wszystkie stacje / polska ---------- */
 function renderRank() {
   const max = Math.max(...byRot.map(k => D.stations[k].top10_share));
-  $("#rank").innerHTML = `<thead><tr><th>Stacja</th><th>Co druga piosenka to jedna z</th><th class="hide-sm">Tyle zajmuje 10 największych hitów</th><th>Powtórzonych piosenek dziennie <span style="white-space:nowrap">(8–16)</span></th><th class="hide-sm">Różnych piosenek w 30 dni</th></tr></thead><tbody>` +
+  $("#rank").innerHTML = `<thead><tr><th>Stacja</th><th><span class="lg">Co druga piosenka to jedna z</span><span class="sm">Co druga to jedna z</span></th><th class="hide-sm">Tyle zajmuje 10 największych hitów</th><th><span class="lg">Powtórzonych piosenek dziennie</span><span class="sm">Powtórki w dniu</span> <span style="white-space:nowrap">(8–16)</span></th><th><span class="lg">Codziennie przez tydzień</span><span class="sm">Co dzień</span> <span style="white-space:nowrap">(8–16)</span></th><th class="hide-sm">Różnych piosenek w 30 dni</th></tr></thead><tbody>` +
     byRot.map(k => { const s = D.stations[k]; return `<tr data-k="${k}" tabindex="0">
       <td>${esc(s.name)}</td><td>${fmt(s.rotation["50"])}</td>
       <td class="hide-sm" style="width:30%"><div class="bar"><i style="width:${(s.top10_share / max) * 78}%"></i><span style="left:${(s.top10_share / max) * 78}%">${fmt(s.top10_share)}%</span></div></td>
-      <td>${s.shift ? fmt(Math.round(s.shift.avg_repeated_songs)) : "–"}</td><td class="hide-sm">${fmt(s.unique)}</td></tr>`; }).join("") + "</tbody>";
+      <td>${s.shift ? fmt(Math.round(s.shift.avg_repeated_songs)) : "–"}</td><td>${s.shift && s.shift.songs_every_day != null ? fmt(Math.round(s.shift.songs_every_day)) : "–"}</td><td class="hide-sm">${fmt(s.unique)}</td></tr>`; }).join("") + "</tbody>";
   $("#rank").querySelectorAll("tbody tr").forEach(tr => {
     const s = D.stations[tr.dataset.k];
     bindTip(tr, `<b>${esc(s.name)}</b><br>Przez 30 dni zagrała ${fmt(s.plays)} piosenek, licząc powtórki.<br>9 na 10 z nich to jedna z ${fmt(s.rotation["90"])} najczęściej granych.<br>Kliknij, żeby zobaczyć tę stację.`);
@@ -1188,18 +1304,28 @@ function renderXmas() {
   $("#xmas").hidden = !x;
   if (!x) return;
   const lc = x.last_christmas, n = Object.keys(D.stations).length;
+  // Dane mamy dopiero od x.since. Emisja z pierwszych dwóch dni mogła mieć poprzedniczki, których nie widzimy,
+  // więc o takiej nie piszemy „pierwszy raz”, tylko „najpóźniej”.
+  const early = ts => x.since_is_data_start && (new Date(ts.slice(0, 10)) - new Date(x.since)) / 86400000 < 2;
+  const firstWord = ts => early(ts) ? "Najpóźniej" : x.since_is_data_start ? "Pierwszy raz, odkąd zbieramy dane" : "Pierwszy raz";
   $("#xmas-title").innerHTML = lc.plays
-    ? `„Last Christmas” poleciało w tym sezonie już <strong>${razy(lc.plays)}</strong>. Pierwszy raz: ${esc(nb(D.stations[lc.first_station]?.name || lc.first_station))}, ${whenText(lc.first_ts)}.`
+    ? `„Last Christmas” poleciało w tym sezonie już <strong>${razy(lc.plays)}</strong>. ${firstWord(lc.first_ts)}: ${esc(nb(D.stations[lc.first_station]?.name || lc.first_station))}, ${whenText(lc.first_ts)}.`
     : `„Last Christmas” nie poleciało jeszcze w żadnej z ${n} stacji.`;
-  $("#xmas-fig").innerHTML = `<b>${fmt(x.total)}</b><span>Tyle razy leciały świąteczne piosenki we wszystkich ${n} stacjach od ${dayName(x.since)}.</span>`;
+  // najświeższy dzień z danymi: dziś albo (gdy archiwum się spóźnia) dzień wcześniej
+  const lastDay = D.today && D.today.date, dayCnt = (x.by_day || {})[lastDay] || 0, lcCnt = ((lc.by_day || {})[lastDay]) || 0;
+  const dayW = lastDay === todayPL() ? "Dziś" : lastDay ? dayLabel(lastDay) : null;
+  $("#xmas-fig").innerHTML = `<b>${fmt(x.total)}</b><span>Tyle razy leciały świąteczne piosenki we wszystkich ${n} stacjach od ${dayName(x.since)}.` +
+    (dayW && x.by_day ? ` ${dayW}: ${razy(dayCnt)}${lcCnt ? `, w tym „Last Christmas” ${razy(lcCnt)}` : ""}.` : "") + `</span>`;
   const mine = x.stations[current];
   $("#xmas-lede").textContent = (mine
-    ? `W ${s.loc} świąteczne piosenki leciały już ${razy(mine.plays)}. Pierwsza: „${mine.first_title}”, ${whenText(mine.first_ts)}.`
+    ? `W ${s.loc} świąteczne piosenki leciały już ${razy(mine.plays)}. Pierwsza${early(mine.first_ts) ? " w naszych danych" : ""}: „${mine.first_title}”, ${whenText(mine.first_ts)}.`
     : `W ${s.loc} nie leciała jeszcze żadna świąteczna piosenka.`) + ` Liczymy od ${dayName(x.since)}${x.since_is_data_start ? ", bo od tego dnia mamy dane" : ""}.`;
+  $("#xmas-order").textContent = `Stacje w kolejności, w jakiej zagrały pierwszą świąteczną piosenkę` +
+    (x.since_is_data_start ? `, odkąd zbieramy dane (od ${dayName(x.since)}). Co leciało wcześniej, tego nie wiemy, dlatego przy datach z pierwszych dni piszemy „najpóźniej”.` : ".");
   const played = Object.keys(x.stations).sort((a, b) => x.stations[a].first_ts.localeCompare(x.stations[b].first_ts));
   $("#xmas-table").innerHTML = `<thead><tr><th>Stacja</th><th>Pierwsza świąteczna piosenka</th><th class="hide-sm">Kiedy</th><th>Ile razy do dziś</th><th class="hide-sm">W tym „Last Christmas”</th></tr></thead><tbody>` +
     played.map(k => { const v = x.stations[k]; return `<tr${k === current ? ' class="sel"' : ""}><td>${esc(D.stations[k]?.name || k)}</td>
-      <td>„${esc(v.first_title)}” <span class="a">${esc(v.first_artist)}</span></td><td class="hide-sm" style="white-space:nowrap">${dayName(v.first_ts.slice(0, 10))}</td><td>${fmt(v.plays)}</td><td class="hide-sm">${fmt(lc.by_station[k] || 0)}</td></tr>`; }).join("") + "</tbody>";
+      <td>„${esc(v.first_title)}” <span class="a">${esc(v.first_artist)}</span></td><td class="hide-sm" style="white-space:nowrap">${early(v.first_ts) ? "najpóźniej " : ""}${dayName(v.first_ts.slice(0, 10))}</td><td>${fmt(v.plays)}</td><td class="hide-sm">${fmt(lc.by_station[k] || 0)}</td></tr>`; }).join("") + "</tbody>";
   const none = byName.filter(k => !x.stations[k]).map(k => D.stations[k].name);
   $("#xmas-none").textContent = none.length ? `Jeszcze nic świątecznego: ${none.join(", ")}.` : "";
 }
@@ -1240,8 +1366,8 @@ function renderPolish() {
     ? `W ${esc(nb(s.loc))} polskie piosenki to około <strong>${p.day}%</strong> tego, co leci w dzień, i <strong>${p.night}%</strong> tego, co leci w nocy.`
     : `W ${esc(nb(s.loc))} polskie piosenki to około <strong>${p.all}%</strong> tego, co leci. W dzień i w nocy mniej więcej tyle samo.`;
   const ratio = p.day ? p.night / p.day : 0;
-  $("#pl-fig").innerHTML = ratio >= 1.3
-    ? `<b>${ratio.toFixed(1).replace(".", ",")}×</b><span>Tyle razy częściej polska piosenka leci tu w nocy niż w dzień.</span>` : "";
+  $("#pl-fig").innerHTML = ratio >= 1.3 && Math.abs(diff) >= 8 // inaczej liczba z boku przeczyłaby tytułowi „mniej więcej tyle samo”
+    ?`<b>${ratio.toFixed(1).replace(".", ",")}×</b><span>Tyle razy częściej polska piosenka leci tu w nocy niż w dzień.</span>` : "";
   $("#pl-lede").textContent = "Poniżej wszystkie stacje, od tej, w której nocą polskich piosenek przybywa najbardziej. Kliknij stację, żeby ją zobaczyć.";
   const rows = Object.keys(D.stations).filter(k => D.stations[k].polish && D.stations[k].polish.day != null && D.stations[k].polish.night != null)
     .map(k => ({ k, ...D.stations[k].polish })).sort((a, b) => (b.night - b.day) - (a.night - a.day));
@@ -1249,14 +1375,87 @@ function renderPolish() {
     <span class="bl"><i class="d" style="width:${d.day * 0.85}%"></i><em>${d.day}%</em></span><span class="bl"><i class="n" style="width:${d.night * 0.85}%"></i><em>${d.night}%</em></span></span></button>`);
 }
 
-/* ---------- wysyłanie: gotowy obrazek stacji + link do jej strony ---------- */
+/* ---------- karta do udostępnienia: pionowy obrazek 1080×1920 (relacje, Stories, komunikatory) ----------
+   Rysowana w przeglądarce, więc pokazuje dokładnie ten wynik, który ktoś właśnie oglądał: stację i godziny pracy.
+   Gotowa karta czeka w pamięci, bo telefon pozwala udostępnić tylko chwilę po dotknięciu przycisku. */
+const card = { key: "", blob: null };
+function cardText() {
+  const s = D.stations[current], p = s.presets[hours], [h0, h1] = hours.split("-").map(Number);
+  if (p && p.avg_repeated_songs >= 1.5) {
+    const r = Math.round(p.avg_repeated_songs);
+    return { top: `Słuchając ${nb(s.gen)} w pracy, od ${h0} do ${h1}, każdego dnia usłyszysz`, big: fmt(r), bottom: `${form(r, "piosenkę", "piosenki", "piosenek")} więcej niż raz.` };
+  }
+  return { top: `W ${nb(s.loc)} co druga piosenka to jedna z`, big: fmt(s.rotation["50"]), bottom: "najczęściej granych." };
+}
+async function drawCard() {
+  const s = D.stations[current], t = cardText();
+  // te same czcionki co na stronie: nagłówki, tekst i wyświetlacz radia
+  const FAM = { display: '"Big Shoulders Display"', text: '"Schibsted Grotesk"', lcd: "Doto" };
+  try { await Promise.all([`900 100px ${FAM.display}`, `800 100px ${FAM.display}`, `400 100px ${FAM.text}`, `900 100px ${FAM.lcd}`].map(f => document.fonts.load(f))); } catch {}
+  const W = 1080, H = 1920, X = 90, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  const font = (w, px, fam = "display") => { g.font = `${w} ${px}px ${FAM[fam]}, system-ui, sans-serif`; };
+  // „w”, „z”, „i” nie zostają same na końcu wiersza (twarda spacja dokleja je do następnego słowa)
+  const wrap = (text, maxW) => text.replace(/(^|\s)([wziaouWZIAOU]) /g, "$1$2 ").split(" ").reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && g.measureText(l + " " + w).width <= maxW) ls[ls.length - 1] = l + " " + w; else ls.push(w); return ls; }, []);
+  g.fillStyle = "#1c1d21"; g.fillRect(0, 0, W, H);
+  // znak i nazwa serwisu
+  const mark = (cx, cy, r) => {
+    g.fillStyle = "#f4f2ea"; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    g.fillStyle = "#ff5048"; g.beginPath(); g.arc(cx, cy, r * .27, 0, 7); g.fill();
+    g.fillStyle = "#1c1d21"; g.beginPath(); g.arc(cx, cy, r * .08, 0, 7); g.fill();
+  };
+  mark(X + 34, 150, 34);
+  font(900, 66); g.fillStyle = "#f4f2ea"; g.textBaseline = "alphabetic"; g.fillText("Zdarta Płyta", X + 88, 174);
+  g.fillRect(X, 236, W - 2 * X, 5);
+  // wyświetlacz z nazwą stacji, jak w radiu na stronie
+  g.fillStyle = "#16120c"; g.fillRect(X, 300, W - 2 * X, 150);
+  font(900, 76, "lcd"); g.fillStyle = "#ffb23e"; g.shadowColor = "rgba(255,178,62,.55)"; g.shadowBlur = 14;
+  let nm = s.name.toUpperCase(); while (g.measureText(nm).width > W - 2 * X - 80 && nm.length > 4) nm = nm.slice(0, -1);
+  g.fillText(nm, X + 40, 402); g.shadowBlur = 0;
+  // zdanie, wielka liczba, dokończenie
+  let y = 580;
+  font(800, 92); g.fillStyle = "#f4f2ea";
+  for (const l of wrap(t.top, W - 2 * X)) { g.fillText(l, X, y); y += 92; }
+  let px = 480; font(900, px, "lcd");
+  while (g.measureText(t.big).width > W - 2 * X && px > 120) { px -= 20; font(900, px, "lcd"); }
+  y += px * .78; g.fillStyle = "#ffb23e"; g.shadowColor = "rgba(255,178,62,.6)"; g.shadowBlur = 40;
+  g.fillText(t.big, X - px * .04, y); g.shadowBlur = 0; y += 110;
+  font(800, 82); g.fillStyle = "#f4f2ea";
+  for (const l of wrap(t.bottom, W - 2 * X)) { g.fillText(l, X, y); y += 92; }
+  font(400, 44, "text"); g.fillStyle = "#c3c5ca"; y += 24;
+  const more = wrap(`${nb(s.name)} ${s.head.pre.includes(" grają ") ? "grają" : "gra"} w miesiącu ${rozne(s.unique)}.`, W - 2 * X);
+  if (y + more.length * 60 < H - 340) for (const l of more) { g.fillText(l, X, y); y += 60; } // tylko gdy mieści się nad stopką
+  // stopka: gdzie sprawdzić swoje radio
+  g.fillStyle = "#f4f2ea"; g.fillRect(X, H - 300, W - 2 * X, 3);
+  font(400, 46, "text"); g.fillStyle = "#c3c5ca"; g.fillText("Sprawdź swoje radio:", X, H - 214);
+  font(900, 104); g.fillStyle = "#ff5048"; g.fillText("zdartaplyta.pl", X, H - 104);
+  return new Promise(res => c.toBlob(res, "image/png"));
+}
+async function cardBlob() {
+  const key = `${current}|${hours}|${D.generated}`;
+  if (card.key !== key || !card.blob) { card.key = key; card.blob = null; card.blob = await drawCard(); }
+  return card.blob;
+}
+// kartę rysujemy zawczasu, kiedy przeglądarka ma wolną chwilę, a nie dopiero po dotknięciu „Wyślij”
+function prepCard() { clearTimeout(prepCard.t); prepCard.t = setTimeout(() => cardBlob().catch(() => {}), 800); }
+const cardName = () => `zdarta-plyta-${pagePath(current).slice(0, -1)}.png`;
+async function saveCard() {
+  try {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(await cardBlob()); a.download = cardName();
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    toast("Obrazek zapisany. Wrzuć go do relacji albo wyślij znajomym.");
+  } catch { toast("Nie udało się przygotować obrazka"); }
+}
+
+/* ---------- wysyłanie: karta z wynikiem + link do strony stacji ---------- */
 async function share() {
   const s = D.stations[current], url = shareUrl();
   const text = `${s.head.pre}${s.head.em}. ${s.head.second} Sprawdź swoje radio:`;
   if (navigator.share) {
     try {
-      const blob = await (await fetch(`og/${current}.png`)).blob();
-      const file = new File([blob], `zdarta-plyta-${current}.png`, { type: "image/png" });
+      const blob = await cardBlob();
+      const file = new File([blob], cardName(), { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], text, url });
       else await navigator.share({ text, url });
       return;
