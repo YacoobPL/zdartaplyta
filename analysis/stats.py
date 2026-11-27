@@ -441,7 +441,7 @@ def main():
                 "last_ts": lst[-1][0],
                 "now": {"artist": lst[-1][2], "title": lst[-1][3]},
                 "repeated": [
-                    {"artist": names_[sid][0], "title": names_[sid][1], "plays": n, "times": times_[sid],
+                    {"id": sid, "artist": names_[sid][0], "title": names_[sid][1], "plays": n, "times": times_[sid],
                      "last_ts": last_ts[sid]}
                     # przy remisie wyżej ta, która poleciała później (świeższa w pamięci słuchacza)
                     for sid, n in sorted(c.items(), key=lambda kv: (-kv[1], -int(last_ts[kv[0]][11:13] + last_ts[kv[0]][14:16])))[:8]
@@ -484,11 +484,19 @@ def main():
                 tot_all[sid] += len(tl)
                 if not night or i > 0:
                     tot[sid] += len(tl)
+        def strips(sid):
+            return {
+                "artist": hit_names[sid][0], "title": hit_names[sid][1],
+                "days": [{"date": recent[i]["date"], "times": per_day[i].get(sid, []) if i in has_data[st] else None}
+                         for i in range(len(windows))],
+            }
         sid = max(tot_all, key=lambda k: (sum(1 for dd in ranked if k in dd), tot[k], tot_all[k]))
-        stations[st]["hit_days"] = {
-            "artist": hit_names[sid][0], "title": hit_names[sid][1],
-            "days": [{"date": recent[i]["date"], "times": per_day[i].get(sid, []) if i in has_data[st] else None}
-                     for i in range(len(windows))],
+        stations[st]["hit_days"] = strips(sid)
+        # Ta sama piosenka co w nagłówku „Godzina po godzinie” (najczęstsza danego dnia), osobno dla każdego dnia,
+        # żeby strona pokazała dzień po dniu właśnie ją. hit_days zostaje na wypadek, gdy ta nie wracała w innych dniach.
+        stations[st]["hit_days_for"] = {
+            rd["date"]: strips(rd["stations"][st]["repeated"][0]["id"])
+            for rd in recent if rd["stations"].get(st, {}).get("repeated")
         }
 
     # dodatkowe zestawienia: wspólne piosenki między stacjami, polskie piosenki w dzień i w nocy, trafność przewidywań

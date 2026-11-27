@@ -687,7 +687,7 @@ footer p { max-width: 75ch; }
       <dt>W ciągu dnia mało co się tu powtarza</dt><dd>Tak piszemy o stacjach, w których mniej niż 15% piosenek leciało już w ciągu poprzedniej doby.</dd>
       <dt>Słuchanie w pracy</dt><dd>Dni robocze w wybranych godzinach. Dni z wyraźnie niepełnymi danymi pomijamy.</dd>
       <dt>Dzień po dniu (słuchanie w pracy)</dt><dd>Jaka część tego, co leciało w wybranych godzinach, leciała w tych samych godzinach w poprzedni dzień roboczy (w poniedziałek: w piątek) i w 5 poprzednich dniach roboczych. „Codziennie przez cały tydzień roboczy” to piosenki, które w tych godzinach poleciały w każdym z 5 kolejnych dni roboczych. Podajemy średnią z 30 dni. Ta sama liczba stoi w rankingu stacji w kolumnie „Codziennie przez tydzień”.</dd>
-      <dt>Piosenka dzień po dniu</dt><dd>Piosenka, która w ostatnich 4 dniach (dziś i trzy poprzednie doby) leciała w największej liczbie dni, a przy remisie częściej. Od północy do 6:00 wybieramy ją z trzech pełnych dób, bo dzisiejszy dzień dopiero się zaczął i liczyłoby się w nim to, co akurat poleciało po północy (dzisiejszy pasek i tak pokazujemy). Pokazujemy ją, gdy poleciała w co najmniej 2 z tych dni i łącznie co najmniej 4 razy.</dd>
+      <dt>Piosenka dzień po dniu</dt><dd>Ta sama piosenka, która stoi w nagłówku „Godzina po godzinie” dla wybranego tam dnia, rozpisana na ostatnie 4 dni (dziś i trzy poprzednie doby). Gdy ona nie wracała w innych dniach, pokazujemy piosenkę, która w tych dniach leciała w największej liczbie dni, a przy remisie częściej (od północy do 6:00 liczymy wtedy tylko trzy pełne doby). Pokazujemy ją, gdy poleciała w co najmniej 2 z tych dni i łącznie co najmniej 4 razy.</dd>
       <dt>Ile dni (w rankingu piosenek)</dt><dd>W ile dni z 7 albo z 30 piosenka poleciała co najmniej raz. W rankingu z 7 dni dzień to kolejne 24 godziny liczone wstecz od ostatniego zapisu.</dd>
       <dt>Zmiana (w rankingu piosenek)</dt><dd>O ile razy więcej albo mniej piosenka leciała niż w poprzednim takim samym okresie: dobie albo 7 dniach. „Nowość” to piosenka, której nie było w naszych danych przed tym tygodniem, a leci już co najmniej raz dziennie.</dd>
       <dt>Świąteczne piosenki</dt><dd>Liczymy od 1 października (albo od pierwszego dnia, z którego mamy dane) piosenki z listy najbardziej znanych świątecznych tytułów oraz te, które mają w tytule np. „Christmas” albo „kolęda”. Lista nie jest pełna, więc prawdziwa liczba może być wyższa.</dd>
@@ -801,7 +801,7 @@ async function init() {
   $("#station").addEventListener("change", e => select(e.target.value));
   $("#verdict").addEventListener("change", e => { if (e.target.id === "station2") select(e.target.value); });
   $("#contrast").addEventListener("click", e => { const b = e.target.closest(".more-btn"); if (b) { contrastOpen = b.dataset.open === "1"; renderContrast(); } });
-  $("#live-title").addEventListener("change", e => { if (e.target.id === "day") { dayIdx = +e.target.value; renderLive(); } });
+  $("#live-title").addEventListener("change", e => { if (e.target.id === "day") { dayIdx = +e.target.value; renderLive(); renderDays(); } });
   $("#hours").innerHTML = HOURS.map(([k, l]) => `<button data-h="${k}">${l}</button>`).join("");
   $("#hours").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { hours = b.dataset.h; syncUrl(); renderCheck(); prepCard(); } });
   $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { win = b.dataset.w; renderSongs(); clampAll(); } });
@@ -1202,11 +1202,17 @@ function renderLive() {
 
 /* ---------- ten sam hit dzień po dniu: cztery paski jeden pod drugim, od najstarszego dnia ---------- */
 function renderDays() {
-  const s = D.stations[current], h = s.hit_days, box = $("#days4");
-  const known = h ? h.days.filter(d => d.times) : [];
-  const total = known.reduce((a, d) => a + d.times.length, 0), on = known.filter(d => d.times.length).length;
+  const s = D.stations[current], box = $("#days4");
+  const sum = h => {
+    const known = h ? h.days.filter(d => d.times) : [];
+    return { h, known, total: known.reduce((a, d) => a + d.times.length, 0), on: known.filter(d => d.times.length).length };
+  };
   // pokazujemy tylko wtedy, gdy jest co pokazać: piosenka wróciła w kolejnych dniach
-  if (!h || on < 2 || total < 4) { box.innerHTML = ""; return; }
+  const ok = x => x.h && x.on >= 2 && x.total >= 4;
+  // najpierw piosenka z nagłówka „Godzina po godzinie” (dla wybranego tam dnia), a gdy ta nie wracała – najczęstsza w tych dniach
+  const sel = (D.recent || [])[dayIdx], head = sum(sel && s.hit_days_for && s.hit_days_for[sel.date]);
+  const { h, known, total, on } = ok(head) ? head : sum(s.hit_days);
+  if (!ok({ h, on, total })) { box.innerHTML = ""; return; }
   const live = D.today && D.today.stations[current];
   box.innerHTML = `<h3>„${esc(h.title)}” dzień po dniu</h3>
     <p class="lede">${esc(h.artist)}. ${known.length < h.days.length
