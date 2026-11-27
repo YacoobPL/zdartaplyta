@@ -36,7 +36,7 @@ Dokładne definicje wszystkich liczb są też na samej stronie, w części „Ja
 ## Licencja i podziękowania
 
 - Kod: licencja MIT, zob. [LICENSE](LICENSE). Nie obejmuje ona czcionek, danych z playlist ani nazwy, logo i tekstów strony „Zdarta Płyta”.
-- Czcionki [Archivo](https://github.com/Omnibus-Type/Archivo) i [Doto](https://github.com/oliverlalan/Doto): SIL Open Font License 1.1 (pliki `assets/fonts/OFL-*.txt`).
+- Czcionki [Big Shoulders Display](https://github.com/xotypeco/big_shoulders), [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) i [Doto](https://github.com/oliverlalan/Doto): SIL Open Font License 1.1 (pliki `assets/fonts/OFL-*.txt`).
 - Playlisty pochodzą z archiwum [odsluchane.eu](https://www.odsluchane.eu) oraz z publicznych informacji „teraz gra” stacji.
   Repozytorium nie zawiera tych danych (katalog `data/` jest wykluczony). Licencja MIT ich nie obejmuje.
   Jeśli uruchamiasz pobieranie u siebie, nie zwiększaj częstotliwości zapytań.

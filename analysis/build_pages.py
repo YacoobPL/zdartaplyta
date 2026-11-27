@@ -21,6 +21,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 FONTS = ROOT / "assets" / "fonts"
+DISPLAY, TEXT = "BigShouldersDisplay.ttf", "SchibstedGrotesk.ttf"  # te same kroje co na stronie
 W, H = 1200, 630
 
 PANEL, INK, GLASS, NEEDLE = "#f7f7f5", "#1c1d21", "#f4f2ea", "#d6211c"
@@ -97,9 +98,9 @@ def og_image(st: dict, order: list[str], slug: str, out: Path):
     # nagłówek: dwa zdania, każde w swoim wierszu; liczba godzin na czerwono
     h = st["head"]
     first, second = f"{h['pre']}{h['em']}.", h["second"]
-    size = 68
+    size = 78
     while size > 40:
-        f = font("Archivo.ttf", size, 850, 68)
+        f = font(DISPLAY, size, 800)
         if max(d.textlength(first, font=f), d.textlength(second, font=f)) <= W - 120:
             break
         size -= 2
@@ -116,14 +117,17 @@ def og_image(st: dict, order: list[str], slug: str, out: Path):
         r24 = st["head"]["repeat24"]
         part = "Ponad połowa" if r24 >= 55 else "Mniej więcej połowa" if r24 >= 45 else f"{r24}%"
         sub = f"{part} piosenek, które tu lecą, była już grana w ciągu poprzedniej doby."
-    d.text((60, y + 14), sub, font=font("Archivo.ttf", 30, 400, 100), fill="#44474d")
-    bf = font("Archivo.ttf", 30, 900, 70)
+    ssize = 30
+    while ssize > 22 and d.textlength(sub, font=font(TEXT, ssize, 400)) > W - 120:
+        ssize -= 1
+    d.text((60, y + 14), sub, font=font(TEXT, ssize, 400), fill="#44474d")
+    bf = font(DISPLAY, 36, 900)
     top, bottom = d.textbbox((0, H - 62), "Zdarta", font=bf)[1::2]
     mark = round((bottom - top) * 1.25)
     draw_mark(img, 60, (top + bottom) / 2, mark)
     x = 60 + mark + 9
     d.text((x, H - 62), "Zdarta Płyta", font=bf, fill=INK)
-    d.text((x + d.textlength("Zdarta Płyta", font=bf) + 24, H - 58), "Sprawdź swoje radio", font=font("Archivo.ttf", 26, 400, 100), fill="#5c6068")
+    d.text((x + d.textlength("Zdarta Płyta", font=bf) + 24, H - 58), "Sprawdź swoje radio", font=font(TEXT, 26, 400), fill="#5c6068")
     tmp = out.with_name("." + out.name + ".tmp")
     img.save(tmp, format="PNG", optimize=True)
     tmp.replace(out)
