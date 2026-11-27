@@ -790,7 +790,9 @@ async function init() {
   const want = params.get("stacja") || window.DEFAULT_STATION;
   current = D.stations[want] ? want : byRot[0];
   // „Godzina po godzinie” zaczyna od najświeższego dnia, z którego są dane (gdy archiwum się spóźnia, dziś bywa puste)
-  dayIdx = Math.max(0, (D.recent || []).findIndex(d => d.stations && Object.keys(d.stations).length));
+  // (w nocy: od wczoraj, bo dzisiejszy dzień dopiero się zaczął)
+  const filled = d => d.stations && Object.keys(d.stations).length, rec = D.recent || [];
+  dayIdx = Math.max(0, [rec.findIndex(d => filled(d) && !skipToday(d)), rec.findIndex(filled)].find(i => i >= 0) ?? 0);
   if (HOURS.some(h => h[0] === params.get("godziny"))) hours = params.get("godziny");
 
   buildTuner();
@@ -990,7 +992,8 @@ function renderLcd() {
   const s = D.stations[current];
   // Najświeższy dzień, z którego mamy tę stację. Gdy archiwum się spóźnia, to nie musi być dziś,
   // więc wyświetlacz mówi wtedy „wczoraj” albo datę zamiast udawać, że to dzisiejsze dane.
-  const src = [D.today, ...(D.recent || [])].find(d => d && d.stations && d.stations[current]);
+  const has = d => d && d.stations && d.stations[current], all = [D.today, ...(D.recent || [])];
+  const src = all.find(d => has(d) && !skipToday(d)) || all.find(has);
   const t = src && src.stations[current];
   const lbl = src ? dayLabel(src.date) : "Dziś";
   const w = !src || src.date === todayPL() ? "dziś" : lbl === "Wczoraj" ? "wczoraj" : `${+src.date.slice(8, 10)}.${src.date.slice(5, 7)}`;
@@ -1133,6 +1136,9 @@ function renderCheck() {
 // Nazwa dnia z prawdziwej daty w Polsce, a nie z miejsca na liście: gdy pobieranie stanie,
 // najnowszy dzień w danych to już nie „dziś”, tylko np. „wczoraj” albo „25 listopada”.
 const todayPL = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+// Od północy do 6:00 „dziś” to kilka piosenek, więc wyświetlacz i „Godzina po godzinie” pokazują wtedy wczoraj.
+const nightPL = () => +new Date().toLocaleString("en-GB", { timeZone: "Europe/Warsaw", hour: "numeric", hourCycle: "h23" }) < 6;
+const skipToday = d => nightPL() && d.date === todayPL();
 function dayLabel(iso) {
   const n = Math.round((new Date(todayPL() + "T12:00:00") - new Date(iso + "T12:00:00")) / 86400000);
   return ["Dziś", "Wczoraj", "Przedwczoraj"][n] || (n > 0 && n < 7 ? `${n} dni temu` : dayName(iso));
